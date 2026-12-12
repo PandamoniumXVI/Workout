@@ -1,0 +1,34 @@
+{
+  "id": "p-2026-12-12",
+  "date": "2026-12-12",
+  "title": "Kracht — sessie 1",
+  "intro": "Pull-ups eerst, nu je nog fris bent. Ongeveer 30–35 minuten. Afspraak: begin met de warming-up en superset A; stoppen mag daarna.",
+  "warmup": "Polscirkels · 10 scapula push-ups · 10 scapula pulls · 2×10 s dead hang",
+  "blocks": [
+    {
+      "name": "Superset A",
+      "rest": 120,
+      "items": [
+        {"id": "pullup", "name": "Pull-up", "sets": 5, "target": "3–4", "unit": "reps", "note": "Strikt: start in dead hang, kin boven de stang, geen zwaai. Mik op ~17 reps totaal. Daarna 2–3 negatives (3–5 s zakken). Vóór elke set mag 2–3 min rust."},
+        {"id": "dips", "name": "Dips", "sets": 3, "target": "6–8", "unit": "reps", "note": "Nieuw. Gecontroleerd, schouders laag, zakken tot ~90° in de elleboog. Check dat de tower stil staat."}
+      ]
+    },
+    {
+      "name": "Superset B",
+      "rest": 90,
+      "items": [
+        {"id": "row", "name": "Inverted row", "sets": 3, "target": "8–12", "unit": "reps", "note": "Onder de dip-armen. Hielen op de grond, lichaam als plank, borst naar de handgrepen."},
+        {"id": "pike", "name": "Pike push-up", "sets": 3, "target": "6–8", "unit": "reps", "note": "Handen op de handvatten, voeten verhoogd. 2 negatives na de laatste set."}
+      ]
+    },
+    {
+      "name": "Superset C",
+      "rest": 90,
+      "items": [
+        {"id": "bss", "name": "Bulgarian split squat", "sets": 3, "target": "8–10", "unit": "reps", "note": "Per been. Achterste voet verhoogd. Pijnvrij; stoppen bij pijn."},
+        {"id": "kneeraise", "name": "Hanging knee raise", "sets": 3, "target": "8–12", "unit": "reps", "note": "Gecontroleerd optrekken en zakken, niet zwaaien."}
+      ]
+    }
+  ],
+  "extra": "Wall sit 2×30–45 s (voelen in je bovenbenen) · sliding leg curl 3×8–10"
+}

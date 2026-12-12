@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Workout</title>
+<meta name="description" content="Persoonlijke calisthenics-app: klaargezette sessies, rusttimer, greasing-the-groove-teller en voortgang.">
+<meta name="theme-color" content="#163a2c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch.png">
+<style>
+@font-face{font-family:"Barlow Condensed";font-weight:600;font-display:swap;src:url(fonts/barlow-600.woff2) format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-weight:700;font-display:swap;src:url(fonts/barlow-700.woff2) format("woff2")}
+@font-face{font-family:Inter;font-weight:400 600;font-display:swap;src:url(fonts/inter.woff2) format("woff2")}
+:root{color-scheme:light dark;--bg:light-dark(#f3f2ed,#111412);--ink:light-dark(#141713,#ecebe4);--mut:light-dark(#5d635b,#a3a89f);--card:light-dark(#fff,#1b1f1c);--line:light-dark(#dfddd4,#2c312d);--deep:#163a2c;--on:#eef3e6;--acc:#ff5a1f;--accInk:#fff;--ok:light-dark(#1f7a4a,#5fd394)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:110px}
+h1,h2,.num{font-family:"Barlow Condensed",Inter,sans-serif;font-weight:700;line-height:1.05;margin:0}
+button{font:inherit;cursor:pointer;border-radius:10px;min-height:44px;padding:0 16px;background:var(--card);color:var(--ink);border:1px solid var(--line)}
+button:disabled{opacity:.6;cursor:default}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.wrap{max-width:720px;margin:0 auto;padding:0 16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+header{background:var(--deep);color:var(--on);padding:calc(22px + env(safe-area-inset-top)) 0 0}
+header small{opacity:.75;font-size:14px}
+header h1{font-size:40px;margin:4px 0 6px}
+#intro{margin:0 0 14px;opacity:.9;font-size:15px}
+nav{display:flex;gap:4px}
+nav a{flex:1;text-align:center;color:var(--on);text-decoration:none;padding:12px 4px;font-weight:600;border-bottom:3px solid transparent;opacity:.75}
+nav a[aria-current=page]{opacity:1;border-color:var(--acc)}
+#status{font-size:13px;color:var(--mut);margin:10px 0 0;min-height:20px}
+
+.view{display:none}.view.on{display:block}
+.warm{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 16px;margin:14px 0;font-size:15px}
+.warm b{display:block;font-size:13px;color:var(--mut);font-weight:600}
+.block{margin:22px 0}
+.bh{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+.bh h2{font-size:28px}
+.rest{background:var(--acc);color:var(--accInk);border-color:var(--acc);font-weight:600}
+.ex{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:10px}
+.exh{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline}
+.exh b{font-size:18px}
+.tgt{font-family:"Barlow Condensed",sans-serif;font-size:20px;font-weight:600;color:var(--acc)}
+.note{margin:4px 0 10px;color:var(--mut);font-size:14px}
+.sets{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px}
+.sets label{display:grid;gap:2px;font-size:12px;color:var(--mut);text-align:center}
+.sets input{width:100%;height:52px;font:700 24px "Barlow Condensed",sans-serif;text-align:center;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.sets input.done{border-color:var(--ok);color:var(--ok)}
+.prev{font-size:13px;color:var(--mut);margin-top:8px}
+textarea{width:100%;min-height:80px;font:16px Inter,sans-serif;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.finish{width:100%;margin-top:12px;background:var(--deep);color:var(--on);border-color:var(--deep);font-weight:600}
+.share{width:100%;margin-top:10px;background:var(--acc);color:var(--accInk);border-color:var(--acc);font-weight:600}
+.donebox{border:2px solid var(--ok);border-radius:14px;padding:14px 16px;margin:16px 0}
+.empty{background:var(--card);border:1px dashed var(--line);border-radius:14px;padding:24px 16px;margin:18px 0;color:var(--mut)}
+
+.big{display:flex;align-items:flex-end;gap:12px;margin:20px 0 6px}
+.big .num{font-size:88px;color:var(--acc)}
+.big span{padding-bottom:14px;color:var(--mut)}
+.gtgb{display:grid;grid-template-columns:1fr 2fr 1fr;gap:10px;margin:14px 0}
+.gtgb button{min-height:72px;font:700 30px "Barlow Condensed",sans-serif}
+.gtgb .main{background:var(--acc);color:var(--accInk);border-color:var(--acc);font-size:40px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.chips span{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:14px}
+.rule{font-size:14px;color:var(--mut);background:var(--card);border-left:4px solid var(--acc);padding:10px 14px;border-radius:8px;margin:16px 0}
+.bars{display:grid;gap:6px;margin:10px 0 24px}
+.bar{display:grid;grid-template-columns:86px minmax(0,1fr) 44px;gap:10px;align-items:center;font-size:14px}
+.bar i{display:block;height:18px;border-radius:5px;background:var(--acc)}
+.bar i.lo{background:var(--line)}
+.bar em{font-style:normal;text-align:end;font-weight:600}
+
+select{width:100%;height:48px;font:16px Inter,sans-serif;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 10px;margin:18px 0 6px}
+.prow{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:8px 0}
+.prow .top{display:flex;justify-content:space-between;gap:8px;font-size:14px;color:var(--mut)}
+.prow .top b{color:var(--ink)}
+.prow .sv{font:700 22px "Barlow Condensed",sans-serif;margin:2px 0 6px}
+.prow i{display:block;height:8px;border-radius:4px;background:var(--acc)}
+.data{margin:32px 0 0;border-top:1px solid var(--line);padding-top:8px}
+.data h2{font-size:24px;margin:12px 0 4px}
+.data p{color:var(--mut);font-size:14px;margin:4px 0 10px}
+.data .row{display:flex;flex-wrap:wrap;gap:8px}
+.data .row button{flex:1 1 160px}
+details{margin-top:12px}
+summary{cursor:pointer;font-weight:600;padding:8px 0}
+
+#timer{position:fixed;left:0;right:0;bottom:0;background:var(--deep);color:var(--on);padding:10px 16px calc(10px + env(safe-area-inset-bottom));display:none;box-shadow:0 -6px 20px #0004}
+#timer.on{display:block}
+#timer .row{max-width:720px;margin:0 auto;display:flex;align-items:center;gap:8px}
+#tval{font:700 44px "Barlow Condensed",sans-serif;flex:1}
+#timer.end #tval{color:var(--acc)}
+#timer button{background:transparent;color:var(--on);border-color:#ffffff40;padding:0 12px}
+#toast{position:fixed;left:16px;right:16px;top:calc(16px + env(safe-area-inset-top));max-width:520px;margin:0 auto;background:var(--acc);color:var(--accInk);border-radius:14px;padding:12px 12px 12px 18px;display:none;align-items:center;gap:12px;font-weight:600;font-size:18px;box-shadow:0 8px 24px #0005;z-index:5}
+#toast.on{display:flex}#toast span{flex:1}
+#toast button{background:#fff;color:#141713;border:0}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<small id="pdate">Workout</small>
+<h1 id="ptitle">Laden…</h1>
+<p id="intro"></p>
+<nav><a href="#training">Training</a><a href="#gtg">Pull-up GTG</a><a href="#voortgang">Voortgang</a></nav>
+</div></header>
+
+<main class="wrap">
+<section id="v-training" class="view">
+<div id="warm" class="warm" hidden></div>
+<div id="blocks"></div>
+<div id="extra"></div>
+<div id="sessfoot" hidden>
+<h2 style="font-size:24px;margin:24px 0 8px">Hoe ging het?</h2>
+<textarea id="snote" placeholder="Gevoel, knie, techniek, wat opviel…"></textarea>
+<div id="donebox"></div>
+<button id="finish" class="finish">Training afronden</button>
+</div>
+<p id="status"></p>
+</section>
+
+<section id="v-gtg" class="view">
+<div class="big"><div class="num" id="gtot">0</div><span>pull-ups vandaag<br><b id="gsets">0 sets</b></span></div>
+<div class="gtgb"><button data-add="1">+1</button><button class="main" data-add="2">+2</button><button data-add="3">+3</button></div>
+<div class="chips" id="gchips"></div>
+<button id="gundo" hidden>Laatste set weghalen</button>
+<p class="rule">Sets van 2, nooit tot falen. Verspreid over de dag, op de meeste dagen. Laatste set uiterlijk ~2 uur voor bedtijd. Stoppen bij elleboogklachten.</p>
+<p class="rule">Snel tellen zonder de app te openen: houd het app-icoon ingedrukt en kies <b>+2 pull-ups</b>. Sleep die snelkoppeling naar je beginscherm voor één tik.</p>
+<h2 style="font-size:24px">Laatste 14 dagen</h2>
+<div class="bars" id="gbars"></div>
+</section>
+
+<section id="v-voortgang" class="view">
+<label for="pex" style="display:block;margin-top:18px;font-weight:600">Oefening</label>
+<select id="pex"></select>
+<p id="psum" style="color:var(--mut);font-size:14px;margin:4px 0 0"></p>
+<div id="plist"></div>
+
+<div class="data">
+<h2>Delen en back-up</h2>
+<p>Alles staat alleen op deze telefoon. Deel je resultaten met Claude, dan zet Claude de volgende workout klaar.</p>
+<div class="row"><button id="shareBtn" class="share" style="margin:0">Deel met Claude</button><button id="backupBtn">Volledige back-up kopiëren</button></div>
+<details><summary>Back-up terugzetten</summary>
+<p>Plak hier een back-up. Trainingen en GTG-dagen uit de back-up worden toegevoegd; bestaande met dezelfde datum worden overschreven.</p>
+<textarea id="restoreTxt" placeholder='{"app":"workout",…}'></textarea>
+<button id="restoreBtn" style="margin-top:8px;width:100%">Terugzetten</button>
+</details>
+<p id="dstat"></p>
+</div>
+</section>
+</main>
+
+<div id="toast" role="status"><span id="tmsg"></span><button id="tundo">Ongedaan maken</button></div>
+<div id="timer" role="timer" aria-live="polite"><div class="row"><div id="tval">0:00</div><button data-t="-15">−15</button><button data-t="15">+15</button><button id="tstop">Stop</button></div></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const dkey=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const today=()=>dkey(new Date());
+const hm=()=>{const d=new Date();return pad(d.getHours())+':'+pad(d.getMinutes())};
+const ymd=s=>{const[y,m,d]=String(s).split('-').map(Number);return new Date(y,(m||1)-1,d||1)};
+const fmt=(s,o={weekday:'short',day:'numeric',month:'short'})=>s?ymd(s).toLocaleDateString('nl-NL',o):'';
+const num=v=>{const n=parseFloat(String(v).replace(',','.'));return isNaN(n)?null:n};
+const clone=o=>JSON.parse(JSON.stringify(o));
+const setStatus=t=>{$('#status').textContent=t};
+
+/* ---------- lokale opslag ---------- */
+const KEY='workout:v1';
+let S={plan:null,sessions:{},gtg:{}};
+try{const raw=localStorage.getItem(KEY);if(raw)S={...S,...JSON.parse(raw)}}catch(e){}
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(S));return true}catch(e){setStatus('Opslaan op deze telefoon mislukt.');return false}}
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+const sessions=()=>Object.values(S.sessions);
+let cur=null;
+
+/* ---------- tabs ---------- */
+const views=['training','gtg','voortgang'];
+function route(){const h=location.hash.slice(1),v=views.includes(h)?h:'training';
+ views.forEach(n=>{$('#v-'+n).classList.toggle('on',n===v);const a=document.querySelector('nav a[href="#'+n+'"]');
+  if(n===v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')})}
+addEventListener('hashchange',route);
+
+/* ---------- training ---------- */
+const plan=()=>S.plan;
+function allItems(){return (plan()?.blocks||[]).flatMap(b=>b.items||[])}
+function lastFor(id){const s=sessions().filter(x=>x.results?.[id]?.sets?.some(v=>v!==null&&v!=='')&&(!cur||x.id!==cur.id)).sort((a,b)=>(b.date+b.id).localeCompare(a.date+a.id))[0];
+ return s?{date:s.date,sets:s.results[id].sets.filter(v=>v!==null&&v!==''),unit:s.results[id].unit}:null}
+function renderPlan(){const p=plan();
+ if(!p){$('#ptitle').textContent='Nog geen workout';$('#pdate').textContent='Workout';$('#intro').textContent='';
+  $('#blocks').innerHTML='<div class="empty">Er staat nog geen workout klaar. Zodra je online bent haalt de app de workout op die Claude heeft klaargezet.</div>';$('#sessfoot').hidden=true;$('#warm').hidden=true;$('#extra').innerHTML='';return}
+ $('#ptitle').textContent=p.title||'Workout';
+ $('#pdate').textContent=p.date?'Klaargezet voor '+fmt(p.date,{weekday:'long',day:'numeric',month:'long'}):'Workout';
+ $('#intro').textContent=p.intro||'';
+ const w=$('#warm');w.hidden=!p.warmup;w.innerHTML=p.warmup?'<b>Warming-up</b>'+esc(p.warmup):'';
+ $('#blocks').innerHTML=(p.blocks||[]).map(b=>`<section class="block"><div class="bh"><h2>${esc(b.name)}</h2>${b.rest?`<button class="rest" data-rest="${+b.rest||90}">Rust ${Math.floor(b.rest/60)}:${pad(b.rest%60)}</button>`:''}</div>
+ ${(b.items||[]).map(it=>{const l=lastFor(it.id),u=it.unit==='s'?' s':'';return `<div class="ex"><div class="exh"><b>${esc(it.name)}</b><span class="tgt">${+it.sets||3} × ${esc(it.target)}${u}</span></div>
+ ${it.note?`<p class="note">${esc(it.note)}</p>`:''}
+ <div class="sets">${Array.from({length:+it.sets||3},(_,i)=>`<label for="in-${esc(it.id)}-${i}">Set ${i+1}<input id="in-${esc(it.id)}-${i}" data-ex="${esc(it.id)}" data-i="${i}" type="number" inputmode="decimal" min="0" placeholder="${esc(String(it.target).split(/[–-]/)[0])}"></label>`).join('')}</div>
+ ${l?`<div class="prev">Vorige keer (${esc(fmt(l.date))}): ${esc(l.sets.join(' / '))}${l.unit==='s'?' s':''}</div>`:''}</div>`}).join('')}</section>`).join('');
+ $('#extra').innerHTML=p.extra?`<div class="warm"><b>Als je tijd over hebt</b>${esc(p.extra)}</div>`:'';
+ $('#sessfoot').hidden=false;
+ fillInputs();}
+function fillInputs(){
+ document.querySelectorAll('.sets input').forEach(inp=>{if(inp===document.activeElement)return;
+  const v=cur?.results?.[inp.dataset.ex]?.sets?.[+inp.dataset.i];inp.value=v??'';inp.classList.toggle('done',v!==null&&v!==undefined&&v!=='')});
+ const n=$('#snote');if(n!==document.activeElement)n.value=cur?.note||'';
+ $('#donebox').innerHTML=cur?.done?`<div class="donebox"><b>Afgerond</b> op ${esc(fmt(cur.date))}. Deel je resultaten met Claude, dan wordt de volgende sessie klaargezet.<button class="share" data-share>Deel met Claude</button></div>`:'';
+ $('#finish').textContent=cur?.done?'Afgerond · aanpassingen worden bewaard':'Training afronden';
+ $('#finish').disabled=!!cur?.done;}
+function ensureCur(){if(cur)return cur;const d=new Date();
+ cur={id:'s-'+today()+'-'+pad(d.getHours())+pad(d.getMinutes()),date:today(),planId:plan().id,planTitle:plan().title||'',startedAt:hm(),done:false,note:'',results:{}};return cur}
+let saveT=null;
+function saveCur(){clearTimeout(saveT);saveT=setTimeout(()=>{S.sessions[cur.id]=clone(cur);if(persist())setStatus('Opgeslagen om '+hm())},300)}
+$('#blocks').addEventListener('input',e=>{const inp=e.target;if(!inp.dataset.ex||!plan())return;ensureCur();
+ const it=allItems().find(x=>x.id===inp.dataset.ex);const r=cur.results[it.id]||(cur.results[it.id]={name:it.name,unit:it.unit||'reps',sets:[]});
+ r.sets[+inp.dataset.i]=inp.value===''?null:num(inp.value);for(let i=0;i<r.sets.length;i++)if(r.sets[i]===undefined)r.sets[i]=null;
+ inp.classList.toggle('done',inp.value!=='');saveCur()});
+$('#snote').addEventListener('input',()=>{if(!plan())return;ensureCur();cur.note=$('#snote').value;saveCur()});
+$('#finish').addEventListener('click',()=>{if(!plan())return;ensureCur();cur.done=true;cur.finishedAt=hm();S.sessions[cur.id]=clone(cur);persist();setStatus('Opgeslagen om '+hm());fillInputs();renderProgress()});
+function syncCur(){const p=plan();if(!p){cur=null;return}
+ const mine=sessions().filter(s=>s.planId===p.id).sort((a,b)=>b.id.localeCompare(a.id));
+ cur=mine[0]?clone(mine[0]):null;}
+
+/* ---------- workout ophalen die Claude klaarzette ---------- */
+async function fetchPlan(){
+ try{const r=await fetch('plan.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;
+  const p=await r.json();if(!p||!p.id||!Array.isArray(p.blocks))throw 0;
+  if(JSON.stringify(p)!==JSON.stringify(S.plan)){const isNew=S.plan&&S.plan.id!==p.id;S.plan=p;persist();syncCur();renderPlan();renderProgress();
+   if(isNew)toast('Nieuwe workout klaargezet: '+(p.title||''))}
+  setStatus('Workout bijgewerkt om '+hm());
+ }catch(e){setStatus(S.plan?'Offline: je ziet de laatst opgehaalde workout.':'Nog geen workout opgehaald. Maak verbinding met internet.')}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')fetchPlan()});
+
+/* ---------- rusttimer ---------- */
+let tEnd=0,tInt=null,ac=null,beeped=false;
+function beep(){try{if(ac)[0,.35,.7].forEach(t=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=880;o.connect(g);g.connect(ac.destination);g.gain.setValueAtTime(.25,ac.currentTime+t);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+t+.25);o.start(ac.currentTime+t);o.stop(ac.currentTime+t+.3)})}catch(e){}
+ try{navigator.vibrate&&navigator.vibrate([300,150,300])}catch(e){}}
+function tick(){const left=Math.round((tEnd-Date.now())/1000),a=Math.abs(left);
+ $('#tval').textContent=(left<0?'+':'')+Math.floor(a/60)+':'+pad(a%60);
+ $('#timer').classList.toggle('end',left<=0);if(left<=0&&!beeped){beeped=true;beep()}}
+function startTimer(sec){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume&&ac.resume()}catch(e){}
+ tEnd=Date.now()+sec*1000;beeped=false;$('#timer').classList.add('on');clearInterval(tInt);tInt=setInterval(tick,250);tick()}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-rest]');if(b)startTimer(+b.dataset.rest);if(e.target.closest('[data-share]'))shareClaude()});
+document.querySelectorAll('[data-t]').forEach(b=>b.addEventListener('click',()=>{tEnd+=(+b.dataset.t)*1000;if(tEnd>Date.now())beeped=false;tick()}));
+$('#tstop').addEventListener('click',()=>{clearInterval(tInt);$('#timer').classList.remove('on','end')});
+
+/* ---------- GTG ---------- */
+const dayTot=k=>(S.gtg[k]?.sets||[]).reduce((a,s)=>a+(+s.r||0),0);
+function renderGtg(){const sets=S.gtg[today()]?.sets||[],tot=dayTot(today());
+ $('#gtot').textContent=tot;$('#gsets').textContent=sets.length+(sets.length===1?' set':' sets');
+ $('#gchips').innerHTML=sets.map(s=>`<span>${esc(s.r)}${s.t?' · '+esc(s.t):''}</span>`).join('');
+ $('#gundo').hidden=!sets.length;
+ const days=Array.from({length:14},(_,i)=>{const x=new Date();x.setDate(x.getDate()-13+i);return dkey(x)});
+ const tots=days.map(dayTot),mx=Math.max(12,...tots);
+ $('#gbars').innerHTML=days.map((k,i)=>`<div class="bar"><span>${esc(fmt(k))}</span><i class="${tots[i]?'':'lo'}" style="width:${tots[i]?Math.max(4,tots[i]/mx*100):2}%"></i><em>${tots[i]||''}</em></div>`).reverse().join('')}
+function gtgWrite(fn){const k=today(),d=clone(S.gtg[k]||{date:k,sets:[]});fn(d);S.gtg[k]=d;persist();renderGtg()}
+document.querySelectorAll('[data-add]').forEach(b=>b.addEventListener('click',()=>gtgWrite(d=>d.sets.push({r:+b.dataset.add,t:hm()}))));
+$('#gundo').addEventListener('click',()=>gtgWrite(d=>d.sets.pop()));
+
+/* ---------- toast ---------- */
+let tT=null;
+function toast(msg,undo){$('#tmsg').textContent=msg;$('#toast').classList.add('on');$('#tundo').hidden=!undo;
+ $('#tundo').onclick=()=>{undo&&undo();$('#toast').classList.remove('on')};clearTimeout(tT);tT=setTimeout(()=>$('#toast').classList.remove('on'),8000)}
+
+/* ---------- snelkoppeling: ?add=2 telt meteen een set ---------- */
+function handleShortcut(){const u=new URL(location.href),n=+u.searchParams.get('add');
+ if(!n)return;u.searchParams.delete('add');u.hash='gtg';history.replaceState(null,'',u.pathname+u.search+u.hash);route();
+ let last=0;try{last=+sessionStorage.getItem('gtgAuto')||0}catch(e){}
+ if(Date.now()-last<5000)return;
+ try{sessionStorage.setItem('gtgAuto',String(Date.now()))}catch(e){}
+ gtgWrite(d=>d.sets.push({r:n,t:hm()}));
+ try{navigator.vibrate&&navigator.vibrate(80)}catch(e){}
+ toast('+'+n+' genoteerd · '+dayTot(today())+' vandaag',()=>gtgWrite(d=>d.sets.pop()))}
+
+/* ---------- voortgang ---------- */
+function renderProgress(){const sel=$('#pex'),keep=sel.value,names={};
+ sessions().forEach(s=>Object.entries(s.results||{}).forEach(([id,r])=>{if(r.sets?.some(v=>v!==null))names[id]=r.name}));
+ allItems().forEach(it=>names[it.id]=names[it.id]||it.name);
+ const ids=Object.keys(names);const order=['pullup',...ids.filter(i=>i!=='pullup')].filter(i=>names[i]);
+ sel.innerHTML=order.map(id=>`<option value="${esc(id)}">${esc(names[id])}</option>`).join('');
+ sel.value=order.includes(keep)?keep:order[0]||'';drawProgress()}
+function drawProgress(){const id=$('#pex').value;
+ const rows=sessions().filter(s=>s.results?.[id]?.sets?.some(v=>v!==null)).sort((a,b)=>b.id.localeCompare(a.id)).map(s=>{const r=s.results[id],v=r.sets.filter(x=>x!==null&&x!=='');
+  return{date:s.date,v,unit:r.unit,tot:v.reduce((a,b)=>a+b,0),best:Math.max(...v)}});
+ if(!rows.length){$('#plist').innerHTML='<div class="empty">Nog geen gegevens voor deze oefening.</div>';$('#psum').textContent='';return}
+ const isS=rows[0].unit==='s',key=isS?'best':'tot',mx=Math.max(...rows.map(r=>r[key]));
+ $('#psum').textContent=isS?'Balk = langste hold per sessie':'Balk = totaal aantal herhalingen per sessie';
+ $('#plist').innerHTML=rows.map(r=>`<div class="prow"><div class="top"><span>${esc(fmt(r.date,{weekday:'short',day:'numeric',month:'short',year:'numeric'}))}</span><b>${isS?'beste '+r.best+' s':r.tot+' totaal'}</b></div><div class="sv">${esc(r.v.join(' / '))}${isS?' s':''}</div><i style="width:${r[key]/mx*100}%"></i></div>`).join('')}
+$('#pex').addEventListener('change',drawProgress);
+
+/* ---------- delen en back-up ---------- */
+async function sendText(text,title){
+ if(navigator.share){try{await navigator.share({title,text});return 'gedeeld'}catch(e){if(e&&e.name==='AbortError')return null}}
+ try{await navigator.clipboard.writeText(text);return 'gekopieerd'}catch(e){}
+ const t=document.createElement('textarea');t.value=text;document.body.appendChild(t);t.select();
+ try{document.execCommand('copy');return 'gekopieerd'}catch(e){return null}finally{t.remove()}}
+function summary(){
+ const all=sessions().sort((a,b)=>a.id.localeCompare(b.id));
+ const recent=all.filter(s=>s.planId===plan()?.id);const last=recent.length?recent:all.slice(-1);
+ const lines=['WORKOUT-UPDATE '+today()];
+ last.forEach(s=>{lines.push('','Sessie: '+(s.planTitle||s.planId)+' · '+s.date+(s.done?' (afgerond)':' (niet afgerond)'));
+  Object.values(s.results||{}).forEach(r=>{const v=(r.sets||[]).filter(x=>x!==null&&x!=='');if(v.length)lines.push('- '+r.name+': '+v.join('/')+(r.unit==='s'?' s':''))});
+  if(s.note)lines.push('Notitie: '+s.note)});
+ if(!last.length)lines.push('','Nog geen training ingevuld.');
+ const days=Array.from({length:14},(_,i)=>{const x=new Date();x.setDate(x.getDate()-13+i);return dkey(x)}).filter(k=>dayTot(k));
+ lines.push('','GTG pull-ups (14 dagen): '+(days.length?days.map(k=>k.slice(5)+' '+dayTot(k)+' ('+S.gtg[k].sets.length+' sets)').join(', '):'geen'));
+ return lines.join('\n')}
+function backup(){return JSON.stringify({app:'workout',v:1,exported:new Date().toISOString(),sessions:sessions(),gtg:Object.values(S.gtg)})}
+async function shareClaude(){const r=await sendText(summary(),'Workout-update');if(r)toast('Resultaten '+r+'. Plak ze in je chat met Claude.')}
+$('#shareBtn').addEventListener('click',shareClaude);
+$('#backupBtn').addEventListener('click',async()=>{const r=await sendText(backup(),'Workout-back-up');if(r)toast('Back-up '+r+'. Bewaar hem ergens veilig.')});
+$('#restoreBtn').addEventListener('click',()=>{
+ let d;try{d=JSON.parse($('#restoreTxt').value.trim())}catch(e){$('#dstat').textContent='Dit is geen geldige back-up.';return}
+ if(!d||d.app!=='workout'){$('#dstat').textContent='Dit is geen back-up van deze app.';return}
+ let ns=0,ng=0;(d.sessions||[]).forEach(s=>{if(s&&s.id){S.sessions[s.id]=s;ns++}});(d.gtg||[]).forEach(g=>{if(g&&g.date){S.gtg[g.date]=g;ng++}});
+ persist();syncCur();renderPlan();renderGtg();renderProgress();$('#restoreTxt').value='';
+ $('#dstat').textContent=ns+' trainingen en '+ng+' GTG-dagen teruggezet.'});
+
+/* ---------- start ---------- */
+route();syncCur();renderPlan();renderGtg();renderProgress();handleShortcut();fetchPlan();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
