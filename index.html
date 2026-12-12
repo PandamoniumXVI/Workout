@@ -346,7 +346,7 @@ $('#restoreBtn').addEventListener('click',()=>{
 /* Rechten: alleen drive.file = alleen bestanden die deze app zelf maakte. */
 const DKEY='workout:drive',API='https://www.googleapis.com/drive/v3/files',UP='https://www.googleapis.com/upload/drive/v3/files';
 const FOLDER='Workout',DATA='skillcheck-data.json',TXT='skillcheck-samenvatting.txt';
-const drv={st:(()=>{try{return JSON.parse(localStorage.getItem(DKEY))||{}}catch(e){return {}}})(),token:null,exp:0,client:null,gis:null,
+const drv={st:(()=>{try{return JSON.parse(localStorage.getItem(DKEY))||{}}catch(e){return {}}})(),token:null,exp:0,
  save(){try{localStorage.setItem(DKEY,JSON.stringify(this.st))}catch(e){}},linked(){return !!this.st.linked}};
 const clientId=()=>window.DRIVE_CLIENT_ID||'';
 function drvStat(t){$('#drvStat').textContent=t}
@@ -355,21 +355,37 @@ function renderDrive(){const ok=!!clientId(),l=drv.linked();
  if(!ok)drvStat('Nog niet ingesteld: Claude moet hier eerst je Google-client-ID invullen.');
  else if(!l)drvStat('');
  else drvStat(drv.st.last?'Gekoppeld · laatst gesynchroniseerd '+new Date(drv.st.last).toLocaleString('nl-NL',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'Gekoppeld · nog niet gesynchroniseerd')}
-function loadGis(){return drv.gis||(drv.gis=new Promise((res,rej)=>{if(window.google?.accounts?.oauth2)return res();
- const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.async=true;s.onload=()=>res();s.onerror=()=>{drv.gis=null;rej(new Error('offline'))};document.head.appendChild(s)}))}
-/* token ophalen; interactive=true mag een Google-venster openen (alleen na een tik) */
-function getToken(interactive){
+/* Inloggen bij Google via een doorverwijzing (de app gaat naar Google en komt terug).
+   Een pop-upvenster werkt niet in een geïnstalleerde app op Android. */
+const TOKK='workout:drivetoken',AUTHK='workout:driveauth',SCOPE='https://www.googleapis.com/auth/drive.file';
+const REDIR=location.hostname==='pandamoniumxvi.github.io'?'https://pandamoniumxvi.github.io/Workout/':location.origin+location.pathname.replace(/index\.html$/,'');
+try{const t=JSON.parse(localStorage.getItem(TOKK));if(t&&t.exp>Date.now()){drv.token=t.token;drv.exp=t.exp}}catch(e){}
+function setToken(token,secs){drv.token=token;drv.exp=Date.now()+(+secs||3600)*1000;try{localStorage.setItem(TOKK,JSON.stringify({token,exp:drv.exp}))}catch(e){}}
+function clearToken(){drv.token=null;drv.exp=0;try{localStorage.removeItem(TOKK)}catch(e){}}
+function authRedirect(after){
+ if(!navigator.onLine){drvStat('Je bent offline. Probeer het zo opnieuw.');return}
+ const state=Math.random().toString(36).slice(2)+Date.now().toString(36);
+ try{localStorage.setItem(AUTHK,JSON.stringify({state,after,back:location.hash||'#voortgang'}))}catch(e){}
+ const o={client_id:clientId(),redirect_uri:REDIR,response_type:'token',scope:SCOPE,state,include_granted_scopes:'true'};
+ if(!drv.linked())o.prompt='consent';
+ drvStat('Doorsturen naar Google…');
+ location.href='https://accounts.google.com/o/oauth2/v2/auth?'+new URLSearchParams(o).toString()}
+/* terug van Google: token uit het adres halen */
+let authAfter=null;
+(function authReturn(){const hsh=location.hash.slice(1);if(!/(^|&)(access_token|error)=/.test(hsh))return;
+ const r=new URLSearchParams(hsh);let a={};try{a=JSON.parse(localStorage.getItem(AUTHK))||{};localStorage.removeItem(AUTHK)}catch(e){}
+ history.replaceState(null,'',location.pathname+location.search+(a.back||'#voortgang'));
+ if(r.get('state')!==a.state){authAfter={err:'Inloggen niet bevestigd. Probeer het opnieuw.'};return}
+ if(r.get('error')){authAfter={err:r.get('error')==='access_denied'?'Je hebt geen toestemming gegeven, of Google blokkeerde de app.':'Inloggen mislukt ('+r.get('error')+').'};return}
+ setToken(r.get('access_token'),r.get('expires_in'));drv.st.linked=true;drv.save();authAfter={after:a.after||'sync'}})();
+/* token: geldig → meteen; anders alleen na een tik doorsturen naar Google */
+function getToken(interactive,after){
  if(drv.token&&Date.now()<drv.exp-60000)return Promise.resolve(drv.token);
- if(!interactive)return Promise.reject(new Error('needs-tap'));
- return new Promise((res,rej)=>{
-  if(!window.google?.accounts?.oauth2)return rej(new Error('gis'));
-  drv.client=google.accounts.oauth2.initTokenClient({client_id:clientId(),scope:'https://www.googleapis.com/auth/drive.file',
-   callback:r=>{if(r.error)return rej(new Error(r.error));drv.token=r.access_token;drv.exp=Date.now()+(+r.expires_in||3600)*1000;res(drv.token)},
-   error_callback:e=>rej(new Error(e?.type||'popup'))});
-  drv.client.requestAccessToken({prompt:drv.linked()?'':'consent',login_hint:drv.st.email||undefined})})}
+ if(interactive)authRedirect(after||'sync');
+ return Promise.reject(new Error(interactive?'redirect':'needs-tap'))}
 async function gapi(url,opt={}){const t=await getToken(false);
  const r=await fetch(url,{...opt,headers:{Authorization:'Bearer '+t,...(opt.headers||{})}});
- if(r.status===401){drv.token=null;throw new Error('needs-tap')}
+ if(r.status===401){clearToken();throw new Error('needs-tap')}
  if(!r.ok)throw new Error('http '+r.status);return r.status===204?null:r.json()}
 const qs=o=>new URLSearchParams(o).toString();
 async function findFile(name,parent,folder){const q=["name='"+name+"'",'trashed=false'];if(parent)q.push("'"+parent+"' in parents");
@@ -396,36 +412,35 @@ let syncing=false;
 /* interactive: na een tik; anders stil (alleen als er nog een geldig token is) */
 async function driveSync(interactive){
  if(!clientId()||syncing)return;if(!navigator.onLine){drvStat('Offline: synchroniseren gebeurt later.');drv.st.pending=true;drv.save();return}
- /* token meteen (nog binnen de tik) aanvragen, anders blokkeert Chrome het Google-venster */
- const tok=interactive?(window.google?.accounts?.oauth2?getToken(true):loadGis().then(()=>getToken(true))):null;
- tok&&tok.catch(()=>{});
+ if(interactive&&!(drv.token&&Date.now()<drv.exp-60000)){drv.st.pending=true;drv.save();authRedirect('sync');return}
  syncing=true;drvStat('Synchroniseren met Drive…');
- try{if(tok)await tok;
+ try{
   const f=await ensureFolder();
   await putFile(DATA,'application/json',driveData(),f);
   await putFile(TXT,'text/plain',summary(),f);
   drv.st.last=Date.now();drv.st.pending=false;drv.save();renderDrive();if(interactive)toast('Opgeslagen in Google Drive')}
  catch(e){drv.st.pending=true;drv.save();
   if(e.message==='needs-tap'){renderDrive();drvStat('Tik op Nu synchroniseren om opnieuw in te loggen bij Google.')}
+  else if(e.message==='redirect'){}
   else drvStat(e.message==='offline'?'Google niet bereikbaar. Probeer het straks opnieuw.':'Synchroniseren mislukt ('+e.message+'). Probeer het opnieuw.')}
  finally{syncing=false}}
-$('#drvLink').addEventListener('click',async()=>{
- if(!window.google?.accounts?.oauth2){drvStat('Google wordt nog geladen… tik zo nog een keer.');loadGis().catch(()=>drvStat('Google niet bereikbaar. Ben je online?'));return}
- try{await getToken(true)}catch(e){drvStat('Inloggen bij Google is niet gelukt ('+e.message+').');return}
- drv.st.linked=true;drv.save();renderDrive();driveSync(false)});
+$('#drvLink').addEventListener('click',()=>authRedirect('link'));
 $('#drvSync').addEventListener('click',()=>driveSync(true));
-$('#drvUnlink').addEventListener('click',()=>{try{drv.token&&google.accounts.oauth2.revoke(drv.token,()=>{})}catch(e){}
- drv.token=null;drv.st={};drv.save();renderDrive();drvStat('Koppeling verbroken. Je bestanden in Drive blijven staan.')});
-$('#drvRestore').addEventListener('click',async()=>{
- const tok=window.google?.accounts?.oauth2?getToken(true):loadGis().then(()=>getToken(true));
- try{await tok;const f=await ensureFolder();const id=await findFile(DATA,f);
+$('#drvUnlink').addEventListener('click',()=>{if(drv.token)fetch('https://oauth2.googleapis.com/revoke?token='+encodeURIComponent(drv.token),{method:'POST'}).catch(()=>{});
+ clearToken();drv.st={};drv.save();renderDrive();drvStat('Koppeling verbroken. Je bestanden in Drive blijven staan.')});
+async function driveRestore(){
+ try{await getToken(true,'restore');const f=await ensureFolder();const id=await findFile(DATA,f);
   if(!id){drvStat('Er staat nog geen back-up in Drive.');return}
   const d=await gapi(API+'/'+id+'?alt=media');const [ns,ng]=mergeBackup(d,true);drvStat(ns+' trainingen en '+ng+' GTG-dagen van Drive teruggezet.')}
- catch(e){drvStat('Terugzetten van Drive mislukt ('+e.message+').')}});
+ catch(e){if(e.message!=='redirect')drvStat('Terugzetten van Drive mislukt ('+e.message+').')}}
+$('#drvRestore').addEventListener('click',driveRestore);
 /* bij openen: stil bijwerken als het kan, zodat ook +2-sets meegaan */
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&drv.linked())driveSync(false)});
 addEventListener('online',()=>{if(drv.linked()&&drv.st.pending)driveSync(false)});
-renderDrive();if(clientId()&&navigator.onLine)loadGis().catch(()=>{});
+renderDrive();
+if(authAfter){if(authAfter.err)drvStat(authAfter.err);else if(authAfter.after==='restore')driveRestore();
+ else{if(authAfter.after==='link')toast('Google Drive gekoppeld');driveSync(false).then(()=>{if(drv.st.last&&Date.now()-drv.st.last<15000)toast('Opgeslagen in Google Drive')})}}
+else if(drv.linked())driveSync(false);
 
 /* ---------- start ---------- */
 route();syncCur();renderPlan();renderGtg();renderProgress();handleShortcut();fetchPlan();
