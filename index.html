@@ -147,7 +147,7 @@ summary{cursor:pointer;font-weight:600;padding:8px 0;color:var(--blue)}
 <p>Alles staat alleen op deze telefoon. Deel je resultaten met Claude, dan zet Claude de volgende workout klaar.</p>
 <div class="row"><button id="shareBtn" class="share" style="margin:0">Deel met Claude</button><button id="backupBtn">Volledige back-up kopiëren</button></div>
 <details><summary>Back-up terugzetten</summary>
-<p>Plak hier een back-up. Trainingen en GTG-dagen uit de back-up worden toegevoegd; bestaande met dezelfde datum worden overschreven.</p>
+<p>Plak hier een back-up. Trainingen en GTG-sets uit de back-up worden toegevoegd. Wat al op je telefoon staat blijft bewaard, en dubbele sets worden niet twee keer geteld.</p>
 <textarea id="restoreTxt" placeholder='{"app":"workout",…}'></textarea>
 <button id="restoreBtn" style="margin-top:8px;width:100%">Terugzetten</button>
 </details>
@@ -324,7 +324,11 @@ $('#backupBtn').addEventListener('click',async()=>{const r=await sendText(backup
 $('#restoreBtn').addEventListener('click',()=>{
  let d;try{d=JSON.parse($('#restoreTxt').value.trim())}catch(e){$('#dstat').textContent='Dit is geen geldige back-up.';return}
  if(!d||d.app!=='workout'){$('#dstat').textContent='Dit is geen back-up van deze app.';return}
- let ns=0,ng=0;(d.sessions||[]).forEach(s=>{if(s&&s.id){S.sessions[s.id]=s;ns++}});(d.gtg||[]).forEach(g=>{if(g&&g.date){S.gtg[g.date]=g;ng++}});
+ let ns=0,ng=0;(d.sessions||[]).forEach(s=>{if(s&&s.id){S.sessions[s.id]=s;ns++}});reloadGtg();(d.gtg||[]).forEach(g=>{if(!g||!g.date)return;ng++;
+  /* samenvoegen: sets die al op de telefoon staan blijven; dubbele niet twee keer */
+  const have=(S.gtg[g.date]?.sets||[]).slice(),cnt={};have.forEach(s=>{const k=s.r+'|'+(s.t||'');cnt[k]=(cnt[k]||0)+1});
+  (g.sets||[]).forEach(s=>{const k=s.r+'|'+(s.t||'');if(cnt[k])cnt[k]--;else have.push(s)});
+  have.sort((a,b)=>(a.t||'').localeCompare(b.t||''));S.gtg[g.date]={date:g.date,sets:have}});
  persist();syncCur();renderPlan();renderGtg();renderProgress();$('#restoreTxt').value='';
  $('#dstat').textContent=ns+' trainingen en '+ng+' GTG-dagen teruggezet.'});
 
