@@ -1,4 +1,4 @@
-# Workout
+# Skill Check (workout)
 
 Persoonlijke calisthenics-PWA. Draait op GitHub Pages en werkt offline.
 

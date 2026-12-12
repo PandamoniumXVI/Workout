@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Workout</title>
+<title>Skill Check</title>
 <meta name="description" content="Persoonlijke calisthenics-app: klaargezette sessies, rusttimer, greasing-the-groove-teller en voortgang.">
 <meta name="theme-color" content="#163a2c">
 <link rel="manifest" href="manifest.webmanifest">
@@ -25,6 +25,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 
 header{background:var(--deep);color:var(--on);padding:calc(22px + env(safe-area-inset-top)) 0 0}
 header small{opacity:.75;font-size:14px}
+.brand{display:flex;align-items:center;gap:12px}.brand img{width:52px;height:52px;border-radius:12px;flex:none}
 header h1{font-size:40px;margin:4px 0 6px}
 #intro{margin:0 0 14px;opacity:.9;font-size:15px}
 nav{display:flex;gap:4px}
@@ -97,8 +98,8 @@ summary{cursor:pointer;font-weight:600;padding:8px 0}
 </head>
 <body>
 <header><div class="wrap">
-<small id="pdate">Workout</small>
-<h1 id="ptitle">Laden…</h1>
+<div class="brand"><img src="icons/logo-96.png" alt="Skill Check"><div><small id="pdate">Workout</small>
+<h1 id="ptitle">Laden…</h1></div></div>
 <p id="intro"></p>
 <nav><a href="#training">Training</a><a href="#gtg">Pull-up GTG</a><a href="#voortgang">Voortgang</a></nav>
 </div></header>
