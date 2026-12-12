@@ -152,6 +152,13 @@ summary{cursor:pointer;font-weight:600;padding:8px 0;color:var(--blue)}
 <button id="restoreBtn" style="margin-top:8px;width:100%">Terugzetten</button>
 </details>
 <p id="dstat"></p>
+<h2>Google Drive</h2>
+<p id="drvInfo">Na elke afgeronde training schrijft de app je gegevens naar de map <b>Workout</b> in je Google Drive. Claude leest ze daar uit en zet de volgende workout klaar.</p>
+<div class="row" id="drvRow"><button id="drvLink" class="share" style="margin:0">Koppel Google Drive</button><button id="drvSync" hidden>Nu synchroniseren</button></div>
+<details id="drvMore" hidden><summary>Meer over Drive</summary>
+<div class="row" style="margin-top:6px"><button id="drvRestore">Gegevens van Drive terugzetten</button><button id="drvUnlink">Koppeling verbreken</button></div>
+</details>
+<p id="drvStat"></p>
 </div>
 </section>
 </main>
@@ -159,6 +166,7 @@ summary{cursor:pointer;font-weight:600;padding:8px 0;color:var(--blue)}
 <div id="toast" role="status"><span id="tmsg"></span><button id="tundo">Ongedaan maken</button></div>
 <div id="timer" role="timer" aria-live="polite"><div class="row"><div id="tval">0:00</div><button data-t="-15">−15</button><button data-t="15">+15</button><button id="tstop">Stop</button></div></div>
 
+<script src="drive-config.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -227,7 +235,7 @@ $('#blocks').addEventListener('input',e=>{const inp=e.target;if(!inp.dataset.ex|
  r.sets[+inp.dataset.i]=inp.value===''?null:num(inp.value);for(let i=0;i<r.sets.length;i++)if(r.sets[i]===undefined)r.sets[i]=null;
  inp.classList.toggle('done',inp.value!=='');saveCur()});
 $('#snote').addEventListener('input',()=>{if(!plan())return;ensureCur();cur.note=$('#snote').value;saveCur()});
-$('#finish').addEventListener('click',()=>{if(!plan())return;ensureCur();cur.done=true;cur.finishedAt=hm();S.sessions[cur.id]=clone(cur);persist();setStatus('Opgeslagen om '+hm());fillInputs();renderProgress()});
+$('#finish').addEventListener('click',()=>{if(!plan())return;ensureCur();cur.done=true;cur.finishedAt=hm();S.sessions[cur.id]=clone(cur);persist();setStatus('Opgeslagen om '+hm());fillInputs();renderProgress();if(drv.linked())driveSync(true)});
 function syncCur(){const p=plan();if(!p){cur=null;return}
  const mine=sessions().filter(s=>s.planId===p.id).sort((a,b)=>b.id.localeCompare(a.id));
  cur=mine[0]?clone(mine[0]):null;}
@@ -321,16 +329,103 @@ function backup(){return JSON.stringify({app:'workout',v:1,exported:new Date().t
 async function shareClaude(){const r=await sendText(summary(),'Workout-update');if(r)toast('Resultaten '+r+'. Plak ze in je chat met Claude.')}
 $('#shareBtn').addEventListener('click',shareClaude);
 $('#backupBtn').addEventListener('click',async()=>{const r=await sendText(backup(),'Workout-back-up');if(r)toast('Back-up '+r+'. Bewaar hem ergens veilig.')});
-$('#restoreBtn').addEventListener('click',()=>{
- let d;try{d=JSON.parse($('#restoreTxt').value.trim())}catch(e){$('#dstat').textContent='Dit is geen geldige back-up.';return}
- if(!d||d.app!=='workout'){$('#dstat').textContent='Dit is geen back-up van deze app.';return}
- let ns=0,ng=0;(d.sessions||[]).forEach(s=>{if(s&&s.id){S.sessions[s.id]=s;ns++}});reloadGtg();(d.gtg||[]).forEach(g=>{if(!g||!g.date)return;ng++;
+function mergeBackup(d,keepLocal){
+ let ns=0,ng=0;(d.sessions||[]).forEach(s=>{if(s&&s.id&&!(keepLocal&&S.sessions[s.id])){S.sessions[s.id]=s;ns++}});reloadGtg();(d.gtg||[]).forEach(g=>{if(!g||!g.date)return;ng++;
   /* samenvoegen: sets die al op de telefoon staan blijven; dubbele niet twee keer */
   const have=(S.gtg[g.date]?.sets||[]).slice(),cnt={};have.forEach(s=>{const k=s.r+'|'+(s.t||'');cnt[k]=(cnt[k]||0)+1});
   (g.sets||[]).forEach(s=>{const k=s.r+'|'+(s.t||'');if(cnt[k])cnt[k]--;else have.push(s)});
   have.sort((a,b)=>(a.t||'').localeCompare(b.t||''));S.gtg[g.date]={date:g.date,sets:have}});
- persist();syncCur();renderPlan();renderGtg();renderProgress();$('#restoreTxt').value='';
+ persist();syncCur();renderPlan();renderGtg();renderProgress();return [ns,ng]}
+$('#restoreBtn').addEventListener('click',()=>{
+ let d;try{d=JSON.parse($('#restoreTxt').value.trim())}catch(e){$('#dstat').textContent='Dit is geen geldige back-up.';return}
+ if(!d||d.app!=='workout'){$('#dstat').textContent='Dit is geen back-up van deze app.';return}
+ const [ns,ng]=mergeBackup(d,false);$('#restoreTxt').value='';
  $('#dstat').textContent=ns+' trainingen en '+ng+' GTG-dagen teruggezet.'});
+
+/* ---------- Google Drive ---------- */
+/* Rechten: alleen drive.file = alleen bestanden die deze app zelf maakte. */
+const DKEY='workout:drive',API='https://www.googleapis.com/drive/v3/files',UP='https://www.googleapis.com/upload/drive/v3/files';
+const FOLDER='Workout',DATA='skillcheck-data.json',TXT='skillcheck-samenvatting.txt';
+const drv={st:(()=>{try{return JSON.parse(localStorage.getItem(DKEY))||{}}catch(e){return {}}})(),token:null,exp:0,client:null,gis:null,
+ save(){try{localStorage.setItem(DKEY,JSON.stringify(this.st))}catch(e){}},linked(){return !!this.st.linked}};
+const clientId=()=>window.DRIVE_CLIENT_ID||'';
+function drvStat(t){$('#drvStat').textContent=t}
+function renderDrive(){const ok=!!clientId(),l=drv.linked();
+ $('#drvLink').hidden=l;$('#drvSync').hidden=!l;$('#drvMore').hidden=!l;$('#drvLink').disabled=!ok;
+ if(!ok)drvStat('Nog niet ingesteld: Claude moet hier eerst je Google-client-ID invullen.');
+ else if(!l)drvStat('');
+ else drvStat(drv.st.last?'Gekoppeld · laatst gesynchroniseerd '+new Date(drv.st.last).toLocaleString('nl-NL',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'Gekoppeld · nog niet gesynchroniseerd')}
+function loadGis(){return drv.gis||(drv.gis=new Promise((res,rej)=>{if(window.google?.accounts?.oauth2)return res();
+ const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.async=true;s.onload=()=>res();s.onerror=()=>{drv.gis=null;rej(new Error('offline'))};document.head.appendChild(s)}))}
+/* token ophalen; interactive=true mag een Google-venster openen (alleen na een tik) */
+function getToken(interactive){
+ if(drv.token&&Date.now()<drv.exp-60000)return Promise.resolve(drv.token);
+ if(!interactive)return Promise.reject(new Error('needs-tap'));
+ return new Promise((res,rej)=>{
+  if(!window.google?.accounts?.oauth2)return rej(new Error('gis'));
+  drv.client=google.accounts.oauth2.initTokenClient({client_id:clientId(),scope:'https://www.googleapis.com/auth/drive.file',
+   callback:r=>{if(r.error)return rej(new Error(r.error));drv.token=r.access_token;drv.exp=Date.now()+(+r.expires_in||3600)*1000;res(drv.token)},
+   error_callback:e=>rej(new Error(e?.type||'popup'))});
+  drv.client.requestAccessToken({prompt:drv.linked()?'':'consent',login_hint:drv.st.email||undefined})})}
+async function gapi(url,opt={}){const t=await getToken(false);
+ const r=await fetch(url,{...opt,headers:{Authorization:'Bearer '+t,...(opt.headers||{})}});
+ if(r.status===401){drv.token=null;throw new Error('needs-tap')}
+ if(!r.ok)throw new Error('http '+r.status);return r.status===204?null:r.json()}
+const qs=o=>new URLSearchParams(o).toString();
+async function findFile(name,parent,folder){const q=["name='"+name+"'",'trashed=false'];if(parent)q.push("'"+parent+"' in parents");
+ if(folder)q.push("mimeType='application/vnd.google-apps.folder'");
+ const r=await gapi(API+'?'+qs({q:q.join(' and '),fields:'files(id,name)',spaces:'drive'}));return r.files?.[0]?.id||null}
+async function ensureFolder(){
+ if(drv.st.folder){try{await gapi(API+'/'+drv.st.folder+'?fields=id,trashed').then(f=>{if(f.trashed)throw 0});return drv.st.folder}catch(e){if(e.message==='needs-tap')throw e;drv.st.folder=null}}
+ let id=await findFile(FOLDER,null,true);
+ if(!id)id=(await gapi(API+'?fields=id',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:FOLDER,mimeType:'application/vnd.google-apps.folder'})})).id;
+ drv.st.folder=id;drv.save();return id}
+async function putFile(name,mime,body,folder){
+ let id=drv.st.files?.[name];
+ if(id){try{await gapi(UP+'/'+id+'?'+qs({uploadType:'media',fields:'id'}),{method:'PATCH',headers:{'Content-Type':mime},body});return id}catch(e){if(e.message==='needs-tap')throw e;id=null}}
+ id=await findFile(name,folder);
+ if(id){await gapi(UP+'/'+id+'?'+qs({uploadType:'media',fields:'id'}),{method:'PATCH',headers:{'Content-Type':mime},body})}
+ else{const b='skb'+Date.now(),meta=JSON.stringify({name,parents:[folder],mimeType:mime});
+  id=(await gapi(UP+'?'+qs({uploadType:'multipart',fields:'id'}),{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+b},
+   body:'--'+b+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+meta+'\r\n--'+b+'\r\nContent-Type: '+mime+'\r\n\r\n'+body+'\r\n--'+b+'--'})).id}
+ drv.st.files={...(drv.st.files||{}),[name]:id};drv.save();return id}
+function driveData(){const done=sessions().filter(s=>s.done).sort((a,b)=>b.id.localeCompare(a.id))[0];
+ return JSON.stringify({app:'workout',v:1,exported:new Date().toISOString(),currentPlanId:plan()?.id||null,
+  lastFinished:done?{id:done.id,planId:done.planId,date:done.date}:null,sessions:sessions(),gtg:Object.values(S.gtg)},null,1)}
+let syncing=false;
+/* interactive: na een tik; anders stil (alleen als er nog een geldig token is) */
+async function driveSync(interactive){
+ if(!clientId()||syncing)return;if(!navigator.onLine){drvStat('Offline: synchroniseren gebeurt later.');drv.st.pending=true;drv.save();return}
+ /* token meteen (nog binnen de tik) aanvragen, anders blokkeert Chrome het Google-venster */
+ const tok=interactive?(window.google?.accounts?.oauth2?getToken(true):loadGis().then(()=>getToken(true))):null;
+ tok&&tok.catch(()=>{});
+ syncing=true;drvStat('Synchroniseren met Drive…');
+ try{if(tok)await tok;
+  const f=await ensureFolder();
+  await putFile(DATA,'application/json',driveData(),f);
+  await putFile(TXT,'text/plain',summary(),f);
+  drv.st.last=Date.now();drv.st.pending=false;drv.save();renderDrive();if(interactive)toast('Opgeslagen in Google Drive')}
+ catch(e){drv.st.pending=true;drv.save();
+  if(e.message==='needs-tap'){renderDrive();drvStat('Tik op Nu synchroniseren om opnieuw in te loggen bij Google.')}
+  else drvStat(e.message==='offline'?'Google niet bereikbaar. Probeer het straks opnieuw.':'Synchroniseren mislukt ('+e.message+'). Probeer het opnieuw.')}
+ finally{syncing=false}}
+$('#drvLink').addEventListener('click',async()=>{
+ if(!window.google?.accounts?.oauth2){drvStat('Google wordt nog geladen… tik zo nog een keer.');loadGis().catch(()=>drvStat('Google niet bereikbaar. Ben je online?'));return}
+ try{await getToken(true)}catch(e){drvStat('Inloggen bij Google is niet gelukt ('+e.message+').');return}
+ drv.st.linked=true;drv.save();renderDrive();driveSync(false)});
+$('#drvSync').addEventListener('click',()=>driveSync(true));
+$('#drvUnlink').addEventListener('click',()=>{try{drv.token&&google.accounts.oauth2.revoke(drv.token,()=>{})}catch(e){}
+ drv.token=null;drv.st={};drv.save();renderDrive();drvStat('Koppeling verbroken. Je bestanden in Drive blijven staan.')});
+$('#drvRestore').addEventListener('click',async()=>{
+ const tok=window.google?.accounts?.oauth2?getToken(true):loadGis().then(()=>getToken(true));
+ try{await tok;const f=await ensureFolder();const id=await findFile(DATA,f);
+  if(!id){drvStat('Er staat nog geen back-up in Drive.');return}
+  const d=await gapi(API+'/'+id+'?alt=media');const [ns,ng]=mergeBackup(d,true);drvStat(ns+' trainingen en '+ng+' GTG-dagen van Drive teruggezet.')}
+ catch(e){drvStat('Terugzetten van Drive mislukt ('+e.message+').')}});
+/* bij openen: stil bijwerken als het kan, zodat ook +2-sets meegaan */
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&drv.linked())driveSync(false)});
+addEventListener('online',()=>{if(drv.linked()&&drv.st.pending)driveSync(false)});
+renderDrive();if(clientId()&&navigator.onLine)loadGis().catch(()=>{});
 
 /* ---------- start ---------- */
 route();syncCur();renderPlan();renderGtg();renderProgress();handleShortcut();fetchPlan();
