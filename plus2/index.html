@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>GTG +2</title>
+<meta name="theme-color" content="#000000">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="../icons/plus2-192.png">
+<style>
+@font-face{font-family:"Barlow Condensed";font-weight:700;font-display:swap;src:url(../fonts/barlow-700.woff2) format("woff2")}
+@font-face{font-family:Inter;font-weight:400 600;font-display:swap;src:url(../fonts/inter.woff2) format("woff2")}
+:root{color-scheme:dark;--blue:#4cc9ff;--acc:#ff8a3d;--mut:#8ea6b8}
+*{box-sizing:border-box}
+body{margin:0;min-height:100dvh;background:radial-gradient(ellipse at 50% 30%,#2a1405 0,transparent 55%),#000;color:#e9f7ff;font:16px/1.5 Inter,system-ui,sans-serif;display:grid;place-items:center;text-align:center;padding:24px}
+.add{font:700 120px/1 "Barlow Condensed",sans-serif;color:var(--acc);text-shadow:0 0 6px var(--acc),0 0 30px #ff8a3daa,0 0 60px #ff8a3d55}
+.add.no{color:var(--mut);text-shadow:none;font-size:56px}
+.tot{font:700 40px/1.1 "Barlow Condensed",sans-serif;color:var(--blue);text-shadow:0 0 4px var(--blue),0 0 14px #4cc9ff99;margin-top:12px;text-transform:uppercase}
+.sets{color:var(--mut);margin:4px 0 28px}
+.row{display:grid;gap:12px;width:min(360px,100%)}
+button,a{font:600 18px Inter,sans-serif;min-height:56px;border-radius:12px;display:flex;align-items:center;justify-content:center;text-decoration:none;cursor:pointer;background:transparent}
+button{color:var(--blue);border:1.5px solid var(--blue);box-shadow:0 0 6px #4cc9ffaa,inset 0 0 8px #4cc9ff33}
+.again{color:var(--acc);border-color:var(--acc);box-shadow:0 0 6px #ff8a3daa,inset 0 0 8px #ff8a3d33}
+a{color:var(--mut);border:1px solid #1b2a36}
+button:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+</style>
+</head>
+<body>
+<main>
+<div class="add" id="add">+2</div>
+<div class="tot" id="tot">… vandaag</div>
+<div class="sets" id="sets"></div>
+<div class="row">
+<button id="undo">Ongedaan maken</button>
+<button id="again" class="again">Nog een set van 2</button>
+<a href="../#gtg">Open Skill Check</a>
+</div>
+</main>
+<script>
+{
+const KEY='workout:v1',LAST='gtgPlus2Last',GUARD=60000;
+const pad=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const hm=()=>{const d=new Date();return pad(d.getHours())+':'+pad(d.getMinutes())};
+const $=s=>document.querySelector(s);
+function load(){try{return JSON.parse(localStorage.getItem(KEY))||{}}catch(e){return {}}}
+function write(fn){const S=load();S.gtg=S.gtg||{};const k=today(),d=S.gtg[k]||{date:k,sets:[]};fn(d);S.gtg[k]=d;
+ try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){$('#add').textContent='Opslaan mislukt';$('#add').className='add no'}render()}
+function render(){const sets=(load().gtg||{})[today()]?.sets||[],tot=sets.reduce((a,s)=>a+(+s.r||0),0);
+ $('#tot').textContent=tot+' pull-ups vandaag';$('#sets').textContent=sets.length+(sets.length===1?' set':' sets')+(sets.length?' · laatste om '+(sets[sets.length-1].t||'?'):'');
+ $('#undo').disabled=!sets.length}
+function addTwo(auto){
+ if(auto){let last=0;try{last=+localStorage.getItem(LAST)||0}catch(e){}
+  if(Date.now()-last<GUARD){$('#add').textContent='Al geteld';$('#add').className='add no';render();return}}
+ try{localStorage.setItem(LAST,String(Date.now()))}catch(e){}
+ write(d=>d.sets.push({r:2,t:hm()}));$('#add').textContent='+2';$('#add').className='add';
+ try{navigator.vibrate&&navigator.vibrate(80)}catch(e){}}
+$('#undo').addEventListener('click',()=>{write(d=>d.sets.pop());$('#add').textContent='Weggehaald';$('#add').className='add no';try{localStorage.removeItem(LAST)}catch(e){}});
+$('#again').addEventListener('click',()=>addTwo(false));
+/* opnieuw openen vanaf het icoon terwijl de app nog in het geheugen staat: dan ook tellen */
+let hiddenAt=0;
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')hiddenAt=Date.now();
+ else if(installed&&hiddenAt&&Date.now()-hiddenAt>15000)addTwo(true);else render()});
+const installed=matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: minimal-ui)').matches;
+if(installed)addTwo(true);
+else{$('#add').textContent='Installeer mij';$('#add').className='add no';render();
+ $('#sets').innerHTML='Tik in Chrome op ⋮ → <b>App installeren</b>.<br>Daarna telt elk openen van het +2-icoon 2 pull-ups.'}
+if('serviceWorker' in navigator)navigator.serviceWorker.register('../sw.js',{scope:'../'}).catch(()=>{});
+}
+</script>
+</body>
+</html>

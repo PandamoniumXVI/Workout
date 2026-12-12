@@ -131,7 +131,7 @@ summary{cursor:pointer;font-weight:600;padding:8px 0;color:var(--blue)}
 <div class="chips" id="gchips"></div>
 <button id="gundo" hidden>Laatste set weghalen</button>
 <p class="rule">Sets van 2, nooit tot falen. Verspreid over de dag, op de meeste dagen. Laatste set uiterlijk ~2 uur voor bedtijd. Stoppen bij elleboogklachten.</p>
-<p class="rule">Snel tellen zonder de app te openen: houd op je <b>beginscherm</b> (of in je app-lijst) het Skill Check-icoon ingedrukt tot er een menuutje verschijnt en tik op <b>+2 pull-ups</b>. Sleep die optie naar een lege plek op je beginscherm, dan heb je een eigen +2-knop.</p>
+<p class="rule">Snel tellen zonder de app te openen: installeer de mini-app <a href="plus2/" style="color:var(--acc)"><b>GTG +2</b></a> (openen in Chrome → ⋮ → App installeren). Elke keer dat je dat icoon opent, telt hij 2 pull-ups erbij.</p>
 <h2 style="font-size:24px">Laatste 14 dagen</h2>
 <div class="bars" id="gbars"></div>
 </section>
@@ -179,6 +179,8 @@ let S={plan:null,sessions:{},gtg:{}};
 try{const raw=localStorage.getItem(KEY);if(raw)S={...S,...JSON.parse(raw)}}catch(e){}
 function persist(){try{localStorage.setItem(KEY,JSON.stringify(S));return true}catch(e){setStatus('Opslaan op deze telefoon mislukt.');return false}}
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+/* de +2-mini-app schrijft in dezelfde opslag: GTG opnieuw inlezen als die veranderd kan zijn */
+function reloadGtg(){try{const raw=localStorage.getItem(KEY);if(raw){const g=JSON.parse(raw).gtg;if(g)S.gtg=g}}catch(e){}}
 const sessions=()=>Object.values(S.sessions);
 let cur=null;
 
@@ -238,7 +240,8 @@ async function fetchPlan(){
    if(isNew)toast('Nieuwe workout klaargezet: '+(p.title||''))}
   setStatus('Workout bijgewerkt om '+hm());
  }catch(e){setStatus(S.plan?'Offline: je ziet de laatst opgehaalde workout.':'Nog geen workout opgehaald. Maak verbinding met internet.')}}
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')fetchPlan()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){reloadGtg();renderGtg();fetchPlan()}});
+addEventListener('storage',e=>{if(e.key===KEY){reloadGtg();renderGtg()}});
 
 /* ---------- rusttimer ---------- */
 let tEnd=0,tInt=null,ac=null,beeped=false;
@@ -262,7 +265,7 @@ function renderGtg(){const sets=S.gtg[today()]?.sets||[],tot=dayTot(today());
  const days=Array.from({length:14},(_,i)=>{const x=new Date();x.setDate(x.getDate()-13+i);return dkey(x)});
  const tots=days.map(dayTot),mx=Math.max(12,...tots);
  $('#gbars').innerHTML=days.map((k,i)=>`<div class="bar"><span>${esc(fmt(k))}</span><i class="${tots[i]?'':'lo'}" style="width:${tots[i]?Math.max(4,tots[i]/mx*100):2}%"></i><em>${tots[i]||''}</em></div>`).reverse().join('')}
-function gtgWrite(fn){const k=today(),d=clone(S.gtg[k]||{date:k,sets:[]});fn(d);S.gtg[k]=d;persist();renderGtg()}
+function gtgWrite(fn){reloadGtg();const k=today(),d=clone(S.gtg[k]||{date:k,sets:[]});fn(d);S.gtg[k]=d;persist();renderGtg()}
 document.querySelectorAll('[data-add]').forEach(b=>b.addEventListener('click',()=>gtgWrite(d=>d.sets.push({r:+b.dataset.add,t:hm()}))));
 $('#gundo').addEventListener('click',()=>gtgWrite(d=>d.sets.pop()));
 

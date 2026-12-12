@@ -1,7 +1,8 @@
 // Verhoog VERSION bij elke wijziging aan de app zelf (niet nodig voor plan.json).
-const VERSION = 'workout-v4';
+const VERSION = 'workout-v5';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'fonts/barlow-600.woff2', 'fonts/barlow-700.woff2', 'fonts/inter.woff2',
-  'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-192.png', 'icons/maskable-512.png', 'icons/add1.png', 'icons/add2.png', 'icons/add3.png', 'icons/apple-touch.png', 'icons/logo-96.png'];
+  'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-192.png', 'icons/maskable-512.png', 'icons/add1.png', 'icons/add2.png', 'icons/add3.png', 'icons/apple-touch.png', 'icons/logo-96.png',
+  'plus2/', 'plus2/manifest.webmanifest', 'icons/plus2-192.png', 'icons/plus2-512.png', 'icons/plus2-maskable-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -16,8 +17,9 @@ self.addEventListener('fetch', e => {
   if (url.pathname.endsWith('/plan.json')) return;
   // App-pagina (ook met ?add=2): netwerk eerst, anders uit de cache.
   if (e.request.mode === 'navigate') {
-    e.respondWith(fetch(e.request).then(r => { const c = r.clone(); caches.open(VERSION).then(ca => ca.put('index.html', c)); return r; })
-      .catch(() => caches.match('index.html')));
+    const page = url.pathname.includes('/plus2/') ? 'plus2/' : 'index.html';
+    e.respondWith(fetch(e.request).then(r => { const c = r.clone(); caches.open(VERSION).then(ca => ca.put(page, c)); return r; })
+      .catch(() => caches.match(page)));
     return;
   }
   e.respondWith(caches.match(e.request, {ignoreSearch: true}).then(hit => hit || fetch(e.request)));
