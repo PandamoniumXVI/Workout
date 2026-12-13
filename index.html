@@ -37,6 +37,8 @@ nav a[aria-current=page]{color:var(--acc);text-shadow:var(--tO);border-color:var
 #status{font-size:13px;color:var(--mut);margin:10px 0 0;min-height:20px}
 
 .view{display:none}.view.on{display:block}
+.view.from-r{animation:fromR .22s ease-out}.view.from-l{animation:fromL .22s ease-out}
+@keyframes fromR{from{opacity:.3;transform:translateX(40px)}to{opacity:1;transform:none}}@keyframes fromL{from{opacity:.3;transform:translateX(-40px)}to{opacity:1;transform:none}}
 .warm{background:var(--card);border:1px solid #ff8a3d66;border-radius:14px;padding:12px 16px;margin:14px 0;font-size:15px;box-shadow:inset 0 0 14px #ff8a3d1a}
 .warm b{display:block;font-size:13px;color:var(--acc);font-weight:600;text-transform:uppercase;letter-spacing:.05em}
 .block{margin:26px 0}
@@ -198,6 +200,17 @@ function route(){const h=location.hash.slice(1),v=views.includes(h)?h:'training'
  views.forEach(n=>{$('#v-'+n).classList.toggle('on',n===v);const a=document.querySelector('nav a[href="#'+n+'"]');
   if(n===v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')})}
 addEventListener('hashchange',route);
+/* vegen naar links/rechts wisselt van tabblad */
+let sw=null;
+document.addEventListener('touchstart',e=>{const t=e.touches[0];
+ if(e.touches.length!==1||t.clientX<28||t.clientX>innerWidth-28||e.target.closest('input,textarea,select,#timer,#toast,details')){sw=null;return}
+ sw={x:t.clientX,y:t.clientY,t:Date.now()}},{passive:true});
+document.addEventListener('touchend',e=>{if(!sw)return;const t=e.changedTouches[0],dx=t.clientX-sw.x,dy=t.clientY-sw.y,dt=Date.now()-sw.t;sw=null;
+ if(dt>700||Math.abs(dx)<60||Math.abs(dx)<Math.abs(dy)*1.8)return;
+ const cur=views.indexOf(location.hash.slice(1));const i=(cur<0?0:cur)+(dx<0?1:-1);if(i<0||i>=views.length)return;
+ history.replaceState(null,'','#'+views[i]);route();scrollTo({top:0});
+ const el=$('#v-'+views[i]);el.classList.remove('from-r','from-l');void el.offsetWidth;el.classList.add(dx<0?'from-r':'from-l');
+ try{navigator.vibrate&&navigator.vibrate(10)}catch(e){}},{passive:true});
 
 /* ---------- training ---------- */
 const plan=()=>S.plan;

@@ -1,5 +1,5 @@
 // Verhoog VERSION bij elke wijziging aan de app zelf (niet nodig voor plan.json).
-const VERSION = 'workout-v9';
+const VERSION = 'workout-v10';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'drive-config.js', 'fonts/barlow-600.woff2', 'fonts/barlow-700.woff2', 'fonts/inter.woff2',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-192.png', 'icons/maskable-512.png', 'icons/add1.png', 'icons/add2.png', 'icons/add3.png', 'icons/apple-touch.png', 'icons/logo-96.png',
   'plus2/', 'plus2/manifest.webmanifest', 'icons/plus2-192.png', 'icons/plus2-512.png', 'icons/plus2-maskable-512.png'];
