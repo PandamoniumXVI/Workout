@@ -1,0 +1,15 @@
+{
+  "id": "pk-2026-12-16",
+  "startDate": "2026-12-16",
+  "A": [
+    {"id": "forearm", "name": "Onderarmplank", "start": 20, "goal": 60, "cue": "Ellebogen onder je schouders, billen en buik aan, ribben omlaag. Eén rechte lijn."},
+    {"id": "longlever", "name": "Long-lever plank", "start": 15, "goal": 45, "cue": "Ellebogen verder naar voren, voorbij je hoofd. Zelfde rechte lijn, billen aan."},
+    {"id": "rkc", "name": "RKC-plank", "start": 10, "goal": 30, "cue": "Maximale spanning: ellebogen naar je tenen trekken, vuisten, billen en dijen knijpen."},
+    {"id": "llvest", "name": "Long-lever plank met vest", "start": 20, "goal": 45, "cue": "Gewichtsvest om (begin met 5 kg). Zelfde techniek als zonder vest."}
+  ],
+  "B": [
+    {"id": "hollowtuck", "name": "Hollow hold, knieën gebogen", "start": 15, "goal": 45, "cue": "Op je rug, onderrug tegen de grond, schouders en voeten los, knieën gebogen."},
+    {"id": "hollow", "name": "Hollow body hold", "start": 15, "goal": 45, "cue": "Benen gestrekt en laag, armen boven je hoofd. Komt je onderrug los: benen hoger."},
+    {"id": "hollowvest", "name": "Hollow body hold, armen gestrekt met gewicht", "start": 15, "goal": 30, "cue": "Klein gewicht in je handen (fles water). Onderrug blijft plat."}
+  ]
+}

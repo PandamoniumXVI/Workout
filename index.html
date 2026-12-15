@@ -80,7 +80,21 @@ textarea{width:100%;min-height:80px;font:16px Inter,sans-serif;padding:10px 12px
 .bar i{display:block;height:14px;border-radius:7px;background:var(--blue);box-shadow:var(--gB)}
 .bar i.lo{background:var(--line);box-shadow:none}
 .bar em{font-style:normal;text-align:end;font-weight:600;color:var(--ink)}
-
+.pk{background:var(--card);border:1px solid #4cc9ff55;border-radius:16px;padding:16px;margin:18px 0;box-shadow:0 0 12px #4cc9ff1f,inset 0 0 12px #4cc9ff12}
+.pk small{color:var(--acc);text-shadow:var(--tO);font-size:14px;font-weight:600}
+.pk h2{font-size:30px;margin:4px 0 6px}
+.pk .cue{color:var(--mut);font-size:15px;margin:0 0 6px}
+.clock{font:700 104px/1 "Barlow Condensed",sans-serif;text-align:center;margin:14px 0 6px;font-variant-numeric:tabular-nums;color:var(--blue);text-shadow:0 0 6px var(--blue),0 0 26px #4cc9ffaa}
+.clock.lead{color:var(--mut);text-shadow:none}.clock.hit{color:var(--acc);text-shadow:0 0 6px var(--acc),0 0 26px #ff8a3daa}
+.track{height:10px;border-radius:5px;background:var(--line);overflow:hidden;margin:6px 0 4px}
+.track i{display:block;height:100%;width:0;background:var(--acc);box-shadow:var(--gO)}
+.tlab{display:flex;justify-content:space-between;font-size:14px;color:var(--mut)}
+.pbtn{width:100%;min-height:68px;margin-top:16px;font:700 30px "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.04em}
+.steps{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 0}
+.steps span{font-size:13px;border:1px solid var(--line);border-radius:999px;padding:3px 10px;color:var(--mut)}
+.steps span.now{border-color:var(--acc);color:var(--acc);box-shadow:0 0 6px #ff8a3d66}
+.steps span.ok{color:var(--blue);border-color:#4cc9ff88}
+.pkhint{font-size:14px;color:var(--mut);margin:14px 0 0}
 select{width:100%;height:48px;font:16px Inter,sans-serif;border-radius:10px;border:1.5px solid var(--blue);box-shadow:var(--gB);background:#000;color:var(--ink);padding:0 10px;margin:18px 0 6px}
 .prow{background:var(--card);border:1px solid #4cc9ff40;border-radius:12px;padding:10px 14px;margin:8px 0}
 .prow .top{display:flex;justify-content:space-between;gap:8px;font-size:14px;color:var(--mut)}
@@ -110,7 +124,7 @@ summary{cursor:pointer;font-weight:600;padding:8px 0;color:var(--blue)}
 <div class="brand"><img src="icons/logo-96.png" alt="Skill Check"><div><small id="pdate">Workout</small>
 <h1 id="ptitle">Laden…</h1></div></div>
 <p id="intro"></p>
-<nav><a href="#training">Training</a><a href="#gtg">Pull-up GTG</a><a href="#voortgang">Voortgang</a></nav>
+<nav><a href="#training">Training</a><a href="#gtg">GTG</a><a href="#plank">Plank</a><a href="#voortgang">Voortgang</a></nav>
 </div></header>
 
 <main class="wrap">
@@ -136,6 +150,26 @@ summary{cursor:pointer;font-weight:600;padding:8px 0;color:var(--blue)}
 <p class="rule">Snel tellen zonder de app te openen: installeer de mini-app <a href="plus2/" style="color:var(--acc)"><b>GTG +2</b></a> (openen in Chrome → ⋮ → App installeren). Elke keer dat je dat icoon opent, telt hij 2 pull-ups erbij.</p>
 <h2 style="font-size:24px">Laatste 14 dagen</h2>
 <div class="bars" id="gbars"></div>
+</section>
+
+<section id="v-plank" class="view">
+<div class="pk">
+<small id="pkday">Plank van vandaag</small>
+<h2 id="pkname">Laden…</h2>
+<p class="cue" id="pkcue"></p>
+<div class="clock" id="pkclock">0</div>
+<div class="track"><i id="pkbar"></i></div>
+<div class="tlab"><span>seconden</span><span id="pkgoal"></span></div>
+<button class="pbtn rest" id="pkbtn">Start</button>
+<div class="chips" id="pkholds"></div>
+<button id="pkundo" hidden>Laatste hold weghalen</button>
+</div>
+<p class="rule">Eén plank per dag, om en om voorkant en hollow. Zakken je heupen door of hol je je rug: stoppen, dan is die hold klaar. Haal je het einddoel schoon, dan gaat de app vanzelf naar de volgende trede. Stoppen bij pijn in onderrug of schouder.</p>
+<p class="rule">Snel starten vanaf je beginscherm: installeer de mini-app <a href="plank/" style="color:var(--acc)"><b>Plank</b></a> (openen in Chrome → ⋮ → App installeren).</p>
+<h2 style="font-size:24px">Ladders</h2>
+<div id="pkladders"></div>
+<h2 style="font-size:24px;margin-top:20px">Laatste 14 dagen</h2>
+<div class="bars" id="pkbars"></div>
 </section>
 
 <section id="v-voortgang" class="view">
@@ -169,6 +203,7 @@ summary{cursor:pointer;font-weight:600;padding:8px 0;color:var(--blue)}
 <div id="timer" role="timer" aria-live="polite"><div class="row"><div id="tval">0:00</div><button data-t="-15">−15</button><button data-t="15">+15</button><button id="tstop">Stop</button></div></div>
 
 <script src="drive-config.js"></script>
+<script src="plank-core.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -185,17 +220,17 @@ const setStatus=t=>{$('#status').textContent=t};
 
 /* ---------- lokale opslag ---------- */
 const KEY='workout:v1';
-let S={plan:null,sessions:{},gtg:{}};
+let S={plan:null,sessions:{},gtg:{},pplan:null,planks:{}};
 try{const raw=localStorage.getItem(KEY);if(raw)S={...S,...JSON.parse(raw)}}catch(e){}
 function persist(){try{localStorage.setItem(KEY,JSON.stringify(S));return true}catch(e){setStatus('Opslaan op deze telefoon mislukt.');return false}}
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 /* de +2-mini-app schrijft in dezelfde opslag: GTG opnieuw inlezen als die veranderd kan zijn */
-function reloadGtg(){try{const raw=localStorage.getItem(KEY);if(raw){const g=JSON.parse(raw).gtg;if(g)S.gtg=g}}catch(e){}}
+function reloadGtg(){try{const raw=localStorage.getItem(KEY);if(raw){const o=JSON.parse(raw);if(o.gtg)S.gtg=o.gtg;if(o.planks&&!pkRun)S.planks=o.planks}}catch(e){}}
 const sessions=()=>Object.values(S.sessions);
 let cur=null;
 
 /* ---------- tabs ---------- */
-const views=['training','gtg','voortgang'];
+const views=['training','gtg','plank','voortgang'];
 function route(){const h=location.hash.slice(1),v=views.includes(h)?h:'training';
  views.forEach(n=>{$('#v-'+n).classList.toggle('on',n===v);const a=document.querySelector('nav a[href="#'+n+'"]');
   if(n===v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')})}
@@ -254,15 +289,17 @@ function syncCur(){const p=plan();if(!p){cur=null;return}
  cur=mine[0]?clone(mine[0]):null;}
 
 /* ---------- workout ophalen die Claude klaarzette ---------- */
-async function fetchPlan(){
+async function fetchPlankPlan(){try{const r=await fetch('plankplan.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const p=await r.json();
+ if(p&&p.A&&JSON.stringify(p)!==JSON.stringify(S.pplan)){S.pplan=p;persist();renderPlank()}}catch(e){}}
+async function fetchPlan(){fetchPlankPlan();
  try{const r=await fetch('plan.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;
   const p=await r.json();if(!p||!p.id||!Array.isArray(p.blocks))throw 0;
   if(JSON.stringify(p)!==JSON.stringify(S.plan)){const isNew=S.plan&&S.plan.id!==p.id;S.plan=p;persist();syncCur();renderPlan();renderProgress();
    if(isNew)toast('Nieuwe workout klaargezet: '+(p.title||''))}
   setStatus('Workout bijgewerkt om '+hm());
  }catch(e){setStatus(S.plan?'Offline: je ziet de laatst opgehaalde workout.':'Nog geen workout opgehaald. Maak verbinding met internet.')}}
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){reloadGtg();renderGtg();fetchPlan()}});
-addEventListener('storage',e=>{if(e.key===KEY){reloadGtg();renderGtg()}});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){reloadGtg();renderGtg();renderPlank();fetchPlan()}});
+addEventListener('storage',e=>{if(e.key===KEY){reloadGtg();renderGtg();renderPlank()}});
 
 /* ---------- rusttimer ---------- */
 let tEnd=0,tInt=null,ac=null,beeped=false;
@@ -305,6 +342,39 @@ function handleShortcut(){const u=new URL(location.href),n=+u.searchParams.get('
  try{navigator.vibrate&&navigator.vibrate(80)}catch(e){}
  toast('+'+n+' genoteerd · '+dayTot(today())+' vandaag',()=>gtgWrite(d=>d.sets.pop()))}
 
+/* ---------- plank ---------- */
+let pkRun=null,pkInt=null,wake=null;
+const pkNow=()=>PK.today(S.pplan,S.planks);
+function renderPlank(){const p=pkNow();
+ if(!p){$('#pkname').textContent='Nog geen plankplan';$('#pkcue').textContent='Zodra je online bent haalt de app het plankplan op.';$('#pkbtn').disabled=true;return}
+ $('#pkbtn').disabled=false;
+ $('#pkday').textContent='Vandaag · '+(p.key==='A'?'voorkant':'hollow');
+ $('#pkname').textContent=p.st.name;$('#pkcue').textContent=p.st.cue||'';
+ $('#pkgoal').textContent='doel '+p.target+' s · einddoel '+p.st.goal+' s';
+ const holds=S.planks[today()]?.holds||[],top=holds.length?Math.max(...holds):0;
+ $('#pkholds').innerHTML=holds.map(x=>`<span>${esc(x)} s${x>=p.target?' · doel':''}</span>`).join('');$('#pkundo').hidden=!holds.length||!!pkRun;
+ if(!pkRun){$('#pkclock').textContent=top;$('#pkclock').className='clock'+(top&&top>=p.target?' hit':'');$('#pkbar').style.width=Math.min(100,top/p.target*100)+'%'}
+ $('#pkladders').innerHTML=['A','B'].map(k=>`<div class="prow"><div class="top"><b>${k==='A'?'Voorkant':'Hollow'}</b></div><div class="steps">${(S.pplan[k]||[]).map(s=>{const ok=PK.best(S.planks,s.id)>=s.goal,now=PK.step(S.planks,S.pplan[k])?.id===s.id;return `<span class="${ok?'ok':now?'now':''}">${esc(s.name)} · ${ok?'gehaald':esc(s.goal)+' s'}</span>`}).join('')}</div></div>`).join('');
+ const days=Array.from({length:14},(_,i)=>{const x=new Date();x.setDate(x.getDate()-13+i);return dkey(x)});
+ const best=days.map(k=>Math.max(0,...(S.planks[k]?.holds||[]))),mx=Math.max(30,...best);
+ $('#pkbars').innerHTML=days.map((k,i)=>`<div class="bar"><span>${esc(fmt(k))}</span><i class="${best[i]?'':'lo'}" style="width:${best[i]?Math.max(4,best[i]/mx*100):2}%"></i><em>${best[i]?best[i]+' s':''}</em></div>`).reverse().join('')}
+function beep1(f){try{if(ac){const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f||660;o.connect(g);g.connect(ac.destination);g.gain.setValueAtTime(.25,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+.3);o.start();o.stop(ac.currentTime+.35)}}catch(e){}
+ try{navigator.vibrate&&navigator.vibrate(120)}catch(e){}}
+function pkTick(){if(!pkRun)return;const p=pkNow(),ms=Date.now()-pkRun.t0;
+ if(ms<0){const c=Math.ceil(-ms/1000);if(c!==pkRun.c){pkRun.c=c;if(c<=3)beep1(440)}$('#pkclock').textContent=c;$('#pkclock').className='clock lead';return}
+ if(!pkRun.go){pkRun.go=true;beep1(880)}
+ const s=Math.floor(ms/1000);$('#pkclock').textContent=s;$('#pkclock').className='clock'+(s>=p.target?' hit':'');
+ $('#pkbar').style.width=Math.min(100,s/p.target*100)+'%';if(s>=p.target&&!pkRun.hit){pkRun.hit=true;beep()}}
+async function pkStart(lead){if(pkRun||!pkNow())return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume&&ac.resume()}catch(e){}
+ try{wake=await navigator.wakeLock?.request('screen')}catch(e){wake=null}
+ pkRun={t0:Date.now()+(lead??5)*1000};$('#pkbtn').textContent='Stop';$('#pkundo').hidden=true;clearInterval(pkInt);pkInt=setInterval(pkTick,200);pkTick()}
+function pkStop(){if(!pkRun)return;const s=Math.floor((Date.now()-pkRun.t0)/1000);clearInterval(pkInt);pkRun=null;$('#pkbtn').textContent='Start';
+ try{wake&&wake.release()}catch(e){}wake=null;
+ if(s>0){reloadGtg();S.planks=PK.addHold(S.pplan,S.planks,s);persist();toast(s+' s opgeslagen',()=>{S.planks=PK.popHold(S.planks);persist();renderPlank()})}
+ renderPlank()}
+$('#pkbtn').addEventListener('click',()=>pkRun?pkStop():pkStart(5));
+$('#pkundo').addEventListener('click',()=>{reloadGtg();S.planks=PK.popHold(S.planks);persist();renderPlank()});
+
 /* ---------- voortgang ---------- */
 function renderProgress(){const sel=$('#pex'),keep=sel.value,names={};
  sessions().forEach(s=>Object.entries(s.results||{}).forEach(([id,r])=>{if(r.sets?.some(v=>v!==null))names[id]=r.name}));
@@ -337,8 +407,10 @@ function summary(){
  if(!last.length)lines.push('','Nog geen training ingevuld.');
  const days=Array.from({length:14},(_,i)=>{const x=new Date();x.setDate(x.getDate()-13+i);return dkey(x)}).filter(k=>dayTot(k));
  lines.push('','GTG pull-ups (14 dagen): '+(days.length?days.map(k=>k.slice(5)+' '+dayTot(k)+' ('+S.gtg[k].sets.length+' sets)').join(', '):'geen'));
+ const pdays=Array.from({length:14},(_,i)=>{const x=new Date();x.setDate(x.getDate()-13+i);return dkey(x)}).filter(k=>S.planks[k]?.holds?.length);
+ lines.push('Plank (14 dagen): '+(pdays.length?pdays.map(k=>k.slice(5)+' '+S.planks[k].name+' '+S.planks[k].holds.join('/')+' s').join(', '):'geen'));
  return lines.join('\n')}
-function backup(){return JSON.stringify({app:'workout',v:1,exported:new Date().toISOString(),sessions:sessions(),gtg:Object.values(S.gtg)})}
+function backup(){return JSON.stringify({app:'workout',v:1,exported:new Date().toISOString(),sessions:sessions(),gtg:Object.values(S.gtg),planks:Object.values(S.planks)})}
 async function shareClaude(){const r=await sendText(summary(),'Workout-update');if(r)toast('Resultaten '+r+'. Plak ze in je chat met Claude.')}
 $('#shareBtn').addEventListener('click',shareClaude);
 $('#backupBtn').addEventListener('click',async()=>{const r=await sendText(backup(),'Workout-back-up');if(r)toast('Back-up '+r+'. Bewaar hem ergens veilig.')});
@@ -348,7 +420,10 @@ function mergeBackup(d,keepLocal){
   const have=(S.gtg[g.date]?.sets||[]).slice(),cnt={};have.forEach(s=>{const k=s.r+'|'+(s.t||'');cnt[k]=(cnt[k]||0)+1});
   (g.sets||[]).forEach(s=>{const k=s.r+'|'+(s.t||'');if(cnt[k])cnt[k]--;else have.push(s)});
   have.sort((a,b)=>(a.t||'').localeCompare(b.t||''));S.gtg[g.date]={date:g.date,sets:have}});
- persist();syncCur();renderPlan();renderGtg();renderProgress();return [ns,ng]}
+  (d.planks||[]).forEach(pk=>{if(!pk||!pk.date)return;const have=S.planks[pk.date];
+  if(!have){S.planks[pk.date]=pk;return}const cnt={};have.holds.forEach(x=>cnt[x]=(cnt[x]||0)+1);
+  pk.holds.forEach(x=>{if(cnt[x])cnt[x]--;else have.holds.push(x)})});
+ persist();syncCur();renderPlan();renderGtg();renderPlank();renderProgress();return [ns,ng]}
 $('#restoreBtn').addEventListener('click',()=>{
  let d;try{d=JSON.parse($('#restoreTxt').value.trim())}catch(e){$('#dstat').textContent='Dit is geen geldige back-up.';return}
  if(!d||d.app!=='workout'){$('#dstat').textContent='Dit is geen back-up van deze app.';return}
@@ -420,7 +495,7 @@ async function putFile(name,mime,body,folder){
  drv.st.files={...(drv.st.files||{}),[name]:id};drv.save();return id}
 function driveData(){const done=sessions().filter(s=>s.done).sort((a,b)=>b.id.localeCompare(a.id))[0];
  return JSON.stringify({app:'workout',v:1,exported:new Date().toISOString(),currentPlanId:plan()?.id||null,
-  lastFinished:done?{id:done.id,planId:done.planId,date:done.date}:null,sessions:sessions(),gtg:Object.values(S.gtg)},null,1)}
+  lastFinished:done?{id:done.id,planId:done.planId,date:done.date}:null,sessions:sessions(),gtg:Object.values(S.gtg),plankPlanId:S.pplan?.id||null,planks:Object.values(S.planks)},null,1)}
 let syncing=false;
 /* interactive: na een tik; anders stil (alleen als er nog een geldig token is) */
 async function driveSync(interactive){
@@ -456,7 +531,7 @@ if(authAfter){if(authAfter.err)drvStat(authAfter.err);else if(authAfter.after===
 else if(drv.linked())driveSync(false);
 
 /* ---------- start ---------- */
-route();syncCur();renderPlan();renderGtg();renderProgress();handleShortcut();fetchPlan();
+route();syncCur();renderPlan();renderGtg();renderPlank();renderProgress();handleShortcut();fetchPlan();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>

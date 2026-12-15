@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Plank</title>
+<meta name="theme-color" content="#000000">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="../icons/plank-192.png">
+<style>
+@font-face{font-family:"Barlow Condensed";font-weight:700;font-display:swap;src:url(../fonts/barlow-700.woff2) format("woff2")}
+@font-face{font-family:Inter;font-weight:400 600;font-display:swap;src:url(../fonts/inter.woff2) format("woff2")}
+:root{color-scheme:dark;--blue:#4cc9ff;--acc:#ff8a3d;--mut:#8ea6b8;--line:#1b2a36}
+*{box-sizing:border-box}
+body{margin:0;min-height:100dvh;background:radial-gradient(ellipse at 50% 30%,#0b2233 0,transparent 60%),#000;color:#e9f7ff;font:16px/1.5 Inter,system-ui,sans-serif;display:grid;place-items:center;text-align:center;padding:24px}
+main{width:min(380px,100%)}
+small{color:var(--acc);text-shadow:0 0 4px var(--acc),0 0 14px #ff8a3d99;font-weight:600;font-size:14px}
+h1{font:700 30px/1.1 "Barlow Condensed",sans-serif;text-transform:uppercase;margin:6px 0 4px;color:#f2fbff;text-shadow:0 0 4px var(--blue),0 0 14px #4cc9ff99}
+.cue{color:var(--mut);font-size:15px;margin:0 0 4px;min-height:24px}
+.clock{font:700 140px/1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums;margin:16px 0 8px;color:var(--blue);text-shadow:0 0 6px var(--blue),0 0 30px #4cc9ffaa}
+.clock.lead{color:var(--mut);text-shadow:none}
+.clock.hit{color:var(--acc);text-shadow:0 0 6px var(--acc),0 0 30px #ff8a3daa,0 0 60px #ff8a3d55}
+.clock.msg{font-size:52px;color:var(--mut);text-shadow:none}
+.track{height:10px;border-radius:5px;background:var(--line);overflow:hidden}
+.track i{display:block;height:100%;width:0;background:var(--acc);box-shadow:0 0 6px #ff8a3daa}
+.tlab{display:flex;justify-content:space-between;font-size:14px;color:var(--mut);margin:4px 0 22px}
+.row{display:grid;gap:12px}
+button,a{font:600 18px Inter,sans-serif;min-height:56px;border-radius:12px;display:flex;align-items:center;justify-content:center;text-decoration:none;cursor:pointer;background:transparent}
+button{color:var(--blue);border:1.5px solid var(--blue);box-shadow:0 0 6px #4cc9ffaa,inset 0 0 8px #4cc9ff33}
+button:disabled{opacity:.5;box-shadow:none}
+.main{min-height:72px;font:700 32px "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.04em;color:var(--acc);border-color:var(--acc);box-shadow:0 0 6px #ff8a3daa,0 0 18px #ff8a3d55,inset 0 0 10px #ff8a3d33}
+a{color:var(--mut);border:1px solid var(--line)}
+.done{color:var(--mut);font-size:15px;margin:14px 0 0;min-height:24px}
+button:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+</style>
+</head>
+<body>
+<main>
+<small id="day">Plank van vandaag</small>
+<h1 id="name">Laden…</h1>
+<p class="cue" id="cue"></p>
+<div class="clock" id="clock">0</div>
+<div class="track"><i id="bar"></i></div>
+<div class="tlab"><span>seconden</span><span id="goal"></span></div>
+<div class="row">
+<button class="main" id="btn">Start</button>
+<button id="undo" hidden>Laatste hold weghalen</button>
+<a href="../#plank">Open Skill Check</a>
+</div>
+<p class="done" id="done"></p>
+</main>
+<script src="../plank-core.js"></script>
+<script>
+{
+const KEY='workout:v1',LAST='plankAutoLast',LEAD=10;
+const $=s=>document.querySelector(s);
+const load=()=>{try{return JSON.parse(localStorage.getItem(KEY))||{}}catch(e){return {}}};
+function save(fn){const S=load();S.planks=S.planks||{};fn(S);try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){$('#done').textContent='Opslaan mislukt.'}}
+let run=null,int=null,ac=null,wake=null;
+const now=()=>{const S=load();return PK.today(S.pplan,S.planks||{})};
+function beep(f,len){try{if(ac){const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;o.connect(g);g.connect(ac.destination);g.gain.setValueAtTime(.3,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+(len||.3));o.start();o.stop(ac.currentTime+(len||.3)+.05)}}catch(e){}
+ try{navigator.vibrate&&navigator.vibrate(f>800?[300,150,300]:120)}catch(e){}}
+function render(){const p=now();
+ if(!p){$('#name').textContent='Nog geen plankplan';$('#cue').textContent='Open Skill Check één keer met internet.';$('#btn').disabled=true;return}
+ $('#btn').disabled=false;$('#day').textContent='Vandaag · '+(p.key==='A'?'voorkant':'hollow');$('#name').textContent=p.st.name;$('#cue').textContent=p.st.cue||'';
+ $('#goal').textContent='doel '+p.target+' s · einddoel '+p.st.goal+' s';
+ const holds=(load().planks||{})[PK.dkey(new Date())]?.holds||[],top=holds.length?Math.max(...holds):0;
+ $('#done').textContent=holds.length?'Vandaag: '+holds.map(x=>x+' s').join(' · '):'';
+ $('#undo').hidden=!holds.length||!!run;
+ if(!run){$('#clock').textContent=top;$('#clock').className='clock'+(top&&top>=p.target?' hit':'');$('#bar').style.width=Math.min(100,top/p.target*100)+'%';$('#btn').textContent=holds.length?'Nog een hold':'Start'}}
+function tick(){if(!run)return;const p=now(),ms=Date.now()-run.t0;
+ if(ms<0){const c=Math.ceil(-ms/1000);if(c!==run.c){run.c=c;if(c<=3)beep(440)}$('#clock').textContent=c;$('#clock').className='clock lead';$('#btn').textContent='Annuleren';return}
+ if(!run.go){run.go=true;beep(660);$('#btn').textContent='Stop'}
+ const s=Math.floor(ms/1000);$('#clock').textContent=s;$('#clock').className='clock'+(s>=p.target?' hit':'');
+ $('#bar').style.width=Math.min(100,s/p.target*100)+'%';if(s>=p.target&&!run.hit){run.hit=true;beep(880,.5)}}
+async function start(){if(run||!now())return;
+ try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume&&ac.resume()}catch(e){}
+ try{wake=await navigator.wakeLock?.request('screen')}catch(e){wake=null}
+ run={t0:Date.now()+LEAD*1000};$('#undo').hidden=true;$('#done').textContent='Ga in positie…';clearInterval(int);int=setInterval(tick,200);tick()}
+function stop(){if(!run)return;const s=Math.floor((Date.now()-run.t0)/1000);clearInterval(int);run=null;try{wake&&wake.release()}catch(e){}wake=null;
+ if(s>0)save(S=>{S.planks=PK.addHold(S.pplan,S.planks,s)});render();if(s>0)$('#done').textContent=s+' s opgeslagen · '+$('#done').textContent}
+$('#btn').addEventListener('click',()=>run?stop():start());
+$('#undo').addEventListener('click',()=>{save(S=>{S.planks=PK.popHold(S.planks)});render()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&!run)render()});
+async function boot(){
+ if(!load().pplan){try{const r=await fetch('../plankplan.json?t='+Date.now(),{cache:'no-store'});const p=await r.json();if(p&&p.A)save(S=>{S.pplan=p})}catch(e){}}
+ render();
+ const installed=matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: minimal-ui)').matches;
+ if(!installed){$('#done').innerHTML='Tik in Chrome op ⋮ → <b>App installeren</b>. Daarna start het Plank-icoon meteen met aftellen.';return}
+ let last=0;try{last=+localStorage.getItem(LAST)||0}catch(e){}
+ if(Date.now()-last>30000&&now()){try{localStorage.setItem(LAST,String(Date.now()))}catch(e){}start()}}
+boot();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('../sw.js',{scope:'../'}).catch(()=>{});
+}
+</script>
+</body>
+</html>
