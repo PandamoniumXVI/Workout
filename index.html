@@ -16,7 +16,7 @@
 :root{color-scheme:dark;--bg:#030507;--card:#0a0f14;--line:#1b2a36;--ink:#e9f7ff;--mut:#8ea6b8;--blue:#4cc9ff;--acc:#ff8a3d;--accInk:#1a0a00;--ok:#4cc9ff;
  --gB:0 0 6px #4cc9ffaa,0 0 18px #4cc9ff55;--gO:0 0 6px #ff8a3daa,0 0 18px #ff8a3d55;--tB:0 0 4px #4cc9ff,0 0 14px #4cc9ff99;--tO:0 0 4px #ff8a3d,0 0 14px #ff8a3d99}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:radial-gradient(ellipse at 50% -10%,#0b2233 0,transparent 60%) fixed,var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:110px}
+body{margin:0;padding-bottom:170px!important;background:radial-gradient(ellipse at 50% -10%,#0b2233 0,transparent 60%) fixed,var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:110px}
 h1,h2,.num{font-family:"Barlow Condensed",Inter,sans-serif;font-weight:700;line-height:1.05;margin:0;text-transform:uppercase;letter-spacing:.02em}
 h2{color:var(--blue);text-shadow:var(--tB)}
 button{font:inherit;cursor:pointer;border-radius:10px;min-height:44px;padding:0 16px;background:transparent;color:var(--blue);border:1.5px solid var(--blue);box-shadow:var(--gB),inset 0 0 8px #4cc9ff33;font-weight:600}
@@ -58,7 +58,23 @@ nav a[aria-current=page]{color:var(--acc);text-shadow:var(--tO);border-color:var
 .sets input.done{border-color:var(--blue);color:var(--blue);text-shadow:var(--tB);box-shadow:var(--gB)}
 .prev{font-size:13px;color:var(--mut);margin-top:8px}
 textarea{width:100%;min-height:80px;font:16px Inter,sans-serif;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:#000;color:var(--ink)}
-.finish{width:100%;margin-top:12px}
+.skipbtn{min-height:36px;padding:0 12px;font-size:14px;color:var(--mut);border-color:var(--line);box-shadow:none}
+.ex.skip{opacity:.55;border-style:dashed;box-shadow:none}
+.ex.skip .skipbtn{color:var(--blue);border-color:var(--blue)}
+.skiptag{font-size:13px;color:var(--mut);margin:0 0 8px}
+#dock{position:fixed;left:0;right:0;bottom:0;z-index:4}
+#finbar{background:#000;border-top:1.5px solid var(--acc);box-shadow:0 -4px 18px #ff8a3d33;padding:10px 16px calc(10px + env(safe-area-inset-bottom))}
+#finbar .row{max-width:720px;margin:0 auto;display:flex;align-items:center;gap:12px}
+#finbar span{flex:1;color:var(--mut);font-size:14px}
+#finbar button{min-height:48px}
+#timer:not(.solo){padding-bottom:10px}
+dialog{background:#05080b;color:var(--ink);border:1.5px solid var(--blue);border-radius:16px;box-shadow:var(--gB);padding:18px;width:min(420px,calc(100% - 32px))}
+dialog::backdrop{background:#000b}
+dialog h2{font-size:24px;margin:0 0 4px}
+dialog p{color:var(--mut);font-size:15px;margin:0 0 14px}
+dialog .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+dialog .grid button{min-height:52px}
+dialog .none{width:100%;margin-top:10px;color:var(--mut);border-color:var(--line);box-shadow:none}
 .share{width:100%;margin-top:10px}
 .donebox{border:1.5px solid var(--blue);border-radius:14px;padding:14px 16px;margin:16px 0;box-shadow:var(--gB)}
 .donebox b{color:var(--blue);text-shadow:var(--tB)}
@@ -109,7 +125,7 @@ select{width:100%;height:48px;font:16px Inter,sans-serif;border-radius:10px;bord
 details{margin-top:12px}
 summary{cursor:pointer;font-weight:600;padding:8px 0;color:var(--blue)}
 
-#timer{position:fixed;left:0;right:0;bottom:0;background:#000;color:var(--ink);padding:10px 16px calc(10px + env(safe-area-inset-bottom));display:none;border-top:1.5px solid var(--blue);box-shadow:0 -4px 20px #4cc9ff40}
+#timer{background:#000;color:var(--ink);padding:10px 16px calc(10px + env(safe-area-inset-bottom));display:none;border-top:1.5px solid var(--blue);box-shadow:0 -4px 20px #4cc9ff40}
 #timer.on{display:block}
 #timer .row{max-width:720px;margin:0 auto;display:flex;align-items:center;gap:8px}
 #tval{font:700 46px "Barlow Condensed",sans-serif;flex:1;color:var(--blue);text-shadow:var(--tB)}
@@ -136,7 +152,6 @@ summary{cursor:pointer;font-weight:600;padding:8px 0;color:var(--blue)}
 <h2 style="font-size:24px;margin:24px 0 8px">Hoe ging het?</h2>
 <textarea id="snote" placeholder="Gevoel, knie, techniek, wat opviel…"></textarea>
 <div id="donebox"></div>
-<button id="finish" class="finish">Training afronden</button>
 </div>
 <p id="status"></p>
 </section>
@@ -200,7 +215,13 @@ summary{cursor:pointer;font-weight:600;padding:8px 0;color:var(--blue)}
 </main>
 
 <div id="toast" role="status"><span id="tmsg"></span><button id="tundo">Ongedaan maken</button></div>
+<div id="dock">
 <div id="timer" role="timer" aria-live="polite"><div class="row"><div id="tval">0:00</div><button data-t="-15">−15</button><button data-t="15">+15</button><button id="tstop">Stop</button></div></div>
+<div id="finbar" hidden><div class="row"><span id="finstat"></span><button id="finish" class="rest">Workout afronden</button></div></div>
+</div>
+<dialog id="why"><h2>Waarom eerder gestopt?</h2><p id="whytxt"></p>
+<div class="grid"><button data-why="tijd">Tijd</button><button data-why="energie">Energie</button><button data-why="pijn">Pijn</button><button data-why="anders">Anders</button></div>
+<button class="none" data-why="">Geen reden opgeven</button></dialog>
 
 <script src="drive-config.js"></script>
 <script src="plank-core.js"></script>
@@ -233,7 +254,7 @@ let cur=null;
 const views=['training','gtg','plank','voortgang'];
 function route(){const h=location.hash.slice(1),v=views.includes(h)?h:'training';
  views.forEach(n=>{$('#v-'+n).classList.toggle('on',n===v);const a=document.querySelector('nav a[href="#'+n+'"]');
-  if(n===v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')})}
+  if(n===v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});if(typeof renderFinbar==='function')try{renderFinbar()}catch(e){}}
 addEventListener('hashchange',route);
 /* vegen naar links/rechts wisselt van tabblad */
 let sw=null;
@@ -250,7 +271,10 @@ document.addEventListener('touchend',e=>{if(!sw)return;const t=e.changedTouches[
 /* ---------- training ---------- */
 const plan=()=>S.plan;
 function allItems(){return (plan()?.blocks||[]).flatMap(b=>b.items||[])}
-function lastFor(id){const s=sessions().filter(x=>x.results?.[id]?.sets?.some(v=>v!==null&&v!=='')&&(!cur||x.id!==cur.id)).sort((a,b)=>(b.date+b.id).localeCompare(a.date+a.id))[0];
+/* een oefening telt mee als hij niet is overgeslagen en minstens één set heeft */
+const setsOf=r=>(r?.sets||[]).filter(v=>v!==null&&v!==''&&v!==undefined);
+const counts=r=>!!r&&r.status!=='skipped'&&setsOf(r).length>0;
+function lastFor(id){const s=sessions().filter(x=>counts(x.results?.[id])&&(!cur||x.id!==cur.id)).sort((a,b)=>(b.date+b.id).localeCompare(a.date+a.id))[0];
  return s?{date:s.date,sets:s.results[id].sets.filter(v=>v!==null&&v!==''),unit:s.results[id].unit}:null}
 function renderPlan(){const p=plan();
  if(!p){$('#ptitle').textContent='Nog geen workout';$('#pdate').textContent='Workout';$('#intro').textContent='';
@@ -260,30 +284,49 @@ function renderPlan(){const p=plan();
  $('#intro').textContent=p.intro||'';
  const w=$('#warm');w.hidden=!p.warmup;w.innerHTML=p.warmup?'<b>Warming-up</b>'+esc(p.warmup):'';
  $('#blocks').innerHTML=(p.blocks||[]).map(b=>`<section class="block"><div class="bh"><h2>${esc(b.name)}</h2>${b.rest?`<button class="rest" data-rest="${+b.rest||90}">Rust ${Math.floor(b.rest/60)}:${pad(b.rest%60)}</button>`:''}</div>
- ${(b.items||[]).map(it=>{const l=lastFor(it.id),u=it.unit==='s'?' s':'';return `<div class="ex"><div class="exh"><b>${esc(it.name)}</b><span class="tgt">${+it.sets||3} × ${esc(it.target)}${u}</span></div>
+ ${(b.items||[]).map(it=>{const l=lastFor(it.id),u=it.unit==='s'?' s':'';return `<div class="ex" data-card="${esc(it.id)}"><div class="exh"><b>${esc(it.name)}</b><span class="tgt">${+it.sets||3} × ${esc(it.target)}${u}</span></div>
+ <p class="skiptag" hidden>Overgeslagen · telt niet mee, het doel blijft volgende keer gelijk</p>
  ${it.note?`<p class="note">${esc(it.note)}</p>`:''}
  <div class="sets">${Array.from({length:+it.sets||3},(_,i)=>`<label for="in-${esc(it.id)}-${i}">Set ${i+1}<input id="in-${esc(it.id)}-${i}" data-ex="${esc(it.id)}" data-i="${i}" type="number" inputmode="decimal" min="0" placeholder="${esc(String(it.target).split(/[–-]/)[0])}"></label>`).join('')}</div>
- ${l?`<div class="prev">Vorige keer (${esc(fmt(l.date))}): ${esc(l.sets.join(' / '))}${l.unit==='s'?' s':''}</div>`:''}</div>`}).join('')}</section>`).join('');
+ <div class="exh" style="margin-top:8px"><span class="prev" style="margin:0">${l?`Vorige keer (${esc(fmt(l.date))}): ${esc(l.sets.join(' / '))}${l.unit==='s'?' s':''}`:''}</span><button class="skipbtn" data-skip="${esc(it.id)}">Overslaan</button></div></div>`}).join('')}</section>`).join('');
  $('#extra').innerHTML=p.extra?`<div class="warm"><b>Als je tijd over hebt</b>${esc(p.extra)}</div>`:'';
  $('#sessfoot').hidden=false;
  fillInputs();}
 function fillInputs(){
  document.querySelectorAll('.sets input').forEach(inp=>{if(inp===document.activeElement)return;
   const v=cur?.results?.[inp.dataset.ex]?.sets?.[+inp.dataset.i];inp.value=v??'';inp.classList.toggle('done',v!==null&&v!==undefined&&v!=='')});
+ document.querySelectorAll('[data-card]').forEach(c=>{const sk=cur?.results?.[c.dataset.card]?.status==='skipped';c.classList.toggle('skip',sk);
+  c.querySelector('.skiptag').hidden=!sk;c.querySelector('[data-skip]').textContent=sk?'Toch doen':'Overslaan';c.querySelectorAll('input').forEach(i=>i.disabled=sk)});
+ renderFinbar();
  const n=$('#snote');if(n!==document.activeElement)n.value=cur?.note||'';
- $('#donebox').innerHTML=cur?.done?`<div class="donebox"><b>Afgerond</b> op ${esc(fmt(cur.date))}. Deel je resultaten met Claude, dan wordt de volgende sessie klaargezet.<button class="share" data-share>Deel met Claude</button></div>`:'';
- $('#finish').textContent=cur?.done?'Afgerond · aanpassingen worden bewaard':'Training afronden';
- $('#finish').disabled=!!cur?.done;}
+ $('#donebox').innerHTML=cur?.done?`<div class="donebox"><b>Afgerond</b> op ${esc(fmt(cur.date))} · ${tally().done} gedaan, ${tally().skipped} overgeslagen${cur.endReason?' · reden: '+esc(cur.endReason):''}. Aanpassingen worden nog bewaard.<button class="share" data-share>Deel met Claude</button></div>`:'';}
+function tally(){const items=allItems();let done=0,skipped=0;items.forEach(it=>{counts(cur?.results?.[it.id])?done++:skipped++});return{done,skipped,total:items.length}}
+function renderFinbar(){const v=location.hash.slice(1)||'training',show=!!plan()&&!cur?.done&&(v==='training'||!views.includes(v));
+ $('#finbar').hidden=!show;$('#timer').classList.toggle('solo',!show);if(show){const t=tally();$('#finstat').textContent=t.done+' van '+t.total+' oefeningen gedaan'}}
 function ensureCur(){if(cur)return cur;const d=new Date();
  cur={id:'s-'+today()+'-'+pad(d.getHours())+pad(d.getMinutes()),date:today(),planId:plan().id,planTitle:plan().title||'',startedAt:hm(),done:false,note:'',results:{}};return cur}
 let saveT=null;
-function saveCur(){clearTimeout(saveT);saveT=setTimeout(()=>{S.sessions[cur.id]=clone(cur);if(persist())setStatus('Opgeslagen om '+hm())},300)}
+/* elke wijziging meteen opslaan, zodat er niets verloren gaat als de app sluit */
+function saveCur(){S.sessions[cur.id]=clone(cur);if(persist())setStatus('Opgeslagen om '+hm())}
 $('#blocks').addEventListener('input',e=>{const inp=e.target;if(!inp.dataset.ex||!plan())return;ensureCur();
  const it=allItems().find(x=>x.id===inp.dataset.ex);const r=cur.results[it.id]||(cur.results[it.id]={name:it.name,unit:it.unit||'reps',sets:[]});
  r.sets[+inp.dataset.i]=inp.value===''?null:num(inp.value);for(let i=0;i<r.sets.length;i++)if(r.sets[i]===undefined)r.sets[i]=null;
- inp.classList.toggle('done',inp.value!=='');saveCur()});
+ inp.classList.toggle('done',inp.value!=='');saveCur();renderFinbar()});
 $('#snote').addEventListener('input',()=>{if(!plan())return;ensureCur();cur.note=$('#snote').value;saveCur()});
-$('#finish').addEventListener('click',()=>{if(!plan())return;ensureCur();cur.done=true;cur.finishedAt=hm();S.sessions[cur.id]=clone(cur);persist();setStatus('Opgeslagen om '+hm());fillInputs();renderProgress();if(drv.linked())driveSync(true)});
+$('#blocks').addEventListener('click',e=>{const b=e.target.closest('[data-skip]');if(!b||!plan())return;ensureCur();
+ const it=allItems().find(x=>x.id===b.dataset.skip);const r=cur.results[it.id]||(cur.results[it.id]={name:it.name,unit:it.unit||'reps',sets:[]});
+ if(r.status==='skipped')delete r.status;else r.status='skipped';saveCur();fillInputs()});
+$('#finish').addEventListener('click',()=>{if(!plan())return;ensureCur();
+ /* niet-gedane oefeningen krijgen de status 'overgeslagen' (geen 0 reps) */
+ allItems().forEach(it=>{const r=cur.results[it.id]||(cur.results[it.id]={name:it.name,unit:it.unit||'reps',sets:[]});if(!counts(r))r.status='skipped'});
+ cur.done=true;cur.finishedAt=hm();saveCur();fillInputs();renderProgress();
+ const t=tally();toast('Workout afgerond · '+t.done+' gedaan, '+t.skipped+' overgeslagen');
+ if(t.skipped){$('#whytxt').textContent=t.skipped+(t.skipped===1?' oefening':' oefeningen')+' overgeslagen. Wil je de reden bewaren bij deze workout?';$('#why').showModal()}
+ else afterFinish()});
+$('#why').addEventListener('click',e=>{const b=e.target.closest('[data-why]');if(!b)return;
+ if(b.dataset.why){cur.endReason=b.dataset.why;saveCur();fillInputs()}$('#why').close();afterFinish()});
+$('#why').addEventListener('cancel',()=>setTimeout(afterFinish,0));
+function afterFinish(){if(drv.linked())driveSync(true)}
 function syncCur(){const p=plan();if(!p){cur=null;return}
  const mine=sessions().filter(s=>s.planId===p.id).sort((a,b)=>b.id.localeCompare(a.id));
  cur=mine[0]?clone(mine[0]):null;}
@@ -302,17 +345,31 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 addEventListener('storage',e=>{if(e.key===KEY){reloadGtg();renderGtg();renderPlank()}});
 
 /* ---------- rusttimer ---------- */
-let tEnd=0,tInt=null,ac=null,beeped=false;
-function beep(){try{if(ac)[0,.35,.7].forEach(t=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=880;o.connect(g);g.connect(ac.destination);g.gain.setValueAtTime(.25,ac.currentTime+t);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+t+.25);o.start(ac.currentTime+t);o.stop(ac.currentTime+t+.3)})}catch(e){}
- try{navigator.vibrate&&navigator.vibrate([300,150,300])}catch(e){}}
-function tick(){const left=Math.round((tEnd-Date.now())/1000),a=Math.abs(left);
- $('#tval').textContent=(left<0?'+':'')+Math.floor(a/60)+':'+pad(a%60);
- $('#timer').classList.toggle('end',left<=0);if(left<=0&&!beeped){beeped=true;beep()}}
-function startTimer(sec){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume&&ac.resume()}catch(e){}
- tEnd=Date.now()+sec*1000;beeped=false;$('#timer').classList.add('on');clearInterval(tInt);tInt=setInterval(tick,250);tick()}
+/* Rekent altijd vanaf een eindtijdstip (Date.now), dus klopt ook na het scherm uit of de app op de achtergrond. */
+let tEnd=0,tInt=null,ac=null,tDone=false,tLastBeep=null,tWake=null;
+function tone(freq,dur,vol){try{if(!ac)return;const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=freq;o.connect(g);g.connect(ac.destination);
+ g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(vol||.35,t+.01);g.gain.setValueAtTime(vol||.35,t+dur-.05);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);o.start(t);o.stop(t+dur+.02)}catch(e){}}
+const beepShort=()=>tone(880,.12);
+function beep(){tone(880,.7);try{navigator.vibrate&&navigator.vibrate([300])}catch(e){}}
+function audioInit(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state!=='running')ac.resume()}catch(e){}}
+async function wakeOn(){try{if(navigator.wakeLock&&!tWake){tWake=await navigator.wakeLock.request('screen');tWake.addEventListener('release',()=>{tWake=null})}}catch(e){tWake=null}}
+function wakeOff(){try{tWake&&tWake.release()}catch(e){}tWake=null}
+function tick(){const ms=tEnd-Date.now();
+ if(ms<=0){if(!tDone){tDone=true;clearInterval(tInt);tInt=null;wakeOff();
+   if(ms>-3000)beep(); // alleen piepen als het nu gebeurt, niet als je pas later terugkomt
+   $('#tval').textContent='Klaar';$('#timer').classList.add('end');$('#tstop').textContent='Sluiten'}return}
+ const secs=Math.ceil(ms/1000);$('#tval').textContent=Math.floor(secs/60)+':'+pad(secs%60);
+ if(secs<=3&&secs!==tLastBeep){tLastBeep=secs;beepShort()}}
+function startTimer(sec){audioInit();wakeOn(); // binnen de tik: geluid en scherm-aan mogen dan
+ tEnd=Date.now()+sec*1000;tDone=false;tLastBeep=null;$('#tstop').textContent='Stop';$('#timer').classList.remove('end');$('#timer').classList.add('on');
+ clearInterval(tInt);tInt=setInterval(tick,200);tick()}
+function stopTimer(){clearInterval(tInt);tInt=null;tDone=false;wakeOff();$('#timer').classList.remove('on','end')}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&$('#timer').classList.contains('on')){if(!tDone)wakeOn();tick()}});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-rest]');if(b)startTimer(+b.dataset.rest);if(e.target.closest('[data-share]'))shareClaude()});
-document.querySelectorAll('[data-t]').forEach(b=>b.addEventListener('click',()=>{tEnd+=(+b.dataset.t)*1000;if(tEnd>Date.now())beeped=false;tick()}));
-$('#tstop').addEventListener('click',()=>{clearInterval(tInt);$('#timer').classList.remove('on','end')});
+document.querySelectorAll('[data-t]').forEach(b=>b.addEventListener('click',()=>{const d=+b.dataset.t;
+ if(tDone){if(d>0)startTimer(d);return} // na 'Klaar': +15 start een nieuwe rust van 15 s
+ tEnd+=d*1000;if(Math.ceil((tEnd-Date.now())/1000)>3)tLastBeep=null;tick()}));
+$('#tstop').addEventListener('click',stopTimer);
 
 /* ---------- GTG ---------- */
 const dayTot=k=>(S.gtg[k]?.sets||[]).reduce((a,s)=>a+(+s.r||0),0);
@@ -365,7 +422,7 @@ function pkTick(){if(!pkRun)return;const p=pkNow(),ms=Date.now()-pkRun.t0;
  if(!pkRun.go){pkRun.go=true;beep1(880)}
  const s=Math.floor(ms/1000);$('#pkclock').textContent=s;$('#pkclock').className='clock'+(s>=p.target?' hit':'');
  $('#pkbar').style.width=Math.min(100,s/p.target*100)+'%';if(s>=p.target&&!pkRun.hit){pkRun.hit=true;beep()}}
-async function pkStart(lead){if(pkRun||!pkNow())return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume&&ac.resume()}catch(e){}
+async function pkStart(lead){if(pkRun||!pkNow())return;audioInit();
  try{wake=await navigator.wakeLock?.request('screen')}catch(e){wake=null}
  pkRun={t0:Date.now()+(lead??5)*1000};$('#pkbtn').textContent='Stop';$('#pkundo').hidden=true;clearInterval(pkInt);pkInt=setInterval(pkTick,200);pkTick()}
 function pkStop(){if(!pkRun)return;const s=Math.floor((Date.now()-pkRun.t0)/1000);clearInterval(pkInt);pkRun=null;$('#pkbtn').textContent='Start';
@@ -377,13 +434,13 @@ $('#pkundo').addEventListener('click',()=>{reloadGtg();S.planks=PK.popHold(S.pla
 
 /* ---------- voortgang ---------- */
 function renderProgress(){const sel=$('#pex'),keep=sel.value,names={};
- sessions().forEach(s=>Object.entries(s.results||{}).forEach(([id,r])=>{if(r.sets?.some(v=>v!==null))names[id]=r.name}));
+ sessions().forEach(s=>Object.entries(s.results||{}).forEach(([id,r])=>{if(counts(r))names[id]=r.name}));
  allItems().forEach(it=>names[it.id]=names[it.id]||it.name);
  const ids=Object.keys(names);const order=['pullup',...ids.filter(i=>i!=='pullup')].filter(i=>names[i]);
  sel.innerHTML=order.map(id=>`<option value="${esc(id)}">${esc(names[id])}</option>`).join('');
  sel.value=order.includes(keep)?keep:order[0]||'';drawProgress()}
 function drawProgress(){const id=$('#pex').value;
- const rows=sessions().filter(s=>s.results?.[id]?.sets?.some(v=>v!==null)).sort((a,b)=>b.id.localeCompare(a.id)).map(s=>{const r=s.results[id],v=r.sets.filter(x=>x!==null&&x!=='');
+ const rows=sessions().filter(s=>counts(s.results?.[id])).sort((a,b)=>b.id.localeCompare(a.id)).map(s=>{const r=s.results[id],v=setsOf(r);
   return{date:s.date,v,unit:r.unit,tot:v.reduce((a,b)=>a+b,0),best:Math.max(...v)}});
  if(!rows.length){$('#plist').innerHTML='<div class="empty">Nog geen gegevens voor deze oefening.</div>';$('#psum').textContent='';return}
  const isS=rows[0].unit==='s',key=isS?'best':'tot',mx=Math.max(...rows.map(r=>r[key]));
@@ -402,7 +459,8 @@ function summary(){
  const recent=all.filter(s=>s.planId===plan()?.id);const last=recent.length?recent:all.slice(-1);
  const lines=['WORKOUT-UPDATE '+today()];
  last.forEach(s=>{lines.push('','Sessie: '+(s.planTitle||s.planId)+' · '+s.date+(s.done?' (afgerond)':' (niet afgerond)'));
-  Object.values(s.results||{}).forEach(r=>{const v=(r.sets||[]).filter(x=>x!==null&&x!=='');if(v.length)lines.push('- '+r.name+': '+v.join('/')+(r.unit==='s'?' s':''))});
+  Object.values(s.results||{}).forEach(r=>{const v=setsOf(r);if(r.status==='skipped')lines.push('- '+r.name+': overgeslagen');else if(v.length)lines.push('- '+r.name+': '+v.join('/')+(r.unit==='s'?' s':''))});
+  if(s.endReason)lines.push('Eerder gestopt, reden: '+s.endReason);
   if(s.note)lines.push('Notitie: '+s.note)});
  if(!last.length)lines.push('','Nog geen training ingevuld.');
  const days=Array.from({length:14},(_,i)=>{const x=new Date();x.setDate(x.getDate()-13+i);return dkey(x)}).filter(k=>dayTot(k));
