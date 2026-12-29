@@ -1,32 +1,32 @@
 {
-  "id": "p-2026-12-29",
-  "date": "2026-12-29",
-  "title": "Kracht — sessie 4",
-  "intro": "Zelfde drie supersets, met kleine stapjes omhoog. Vorige keer was je in 28 minuten klaar, dus er is ruimte om de rust volledig te nemen en alle sets te doen (±30–35 min). Een dag later mag ook. Warming-up en superset A zijn het minimum.",
+  "id": "p-2026-12-31",
+  "date": "2026-12-31",
+  "title": "Kracht — sessie 5",
+  "intro": "Zelfde drie supersets, weer een klein stapje omhoog. De datum is de eerste logische dag; komt oudejaarsdag niet uit, doe hem dan gewoon een van de dagen erna. Vorige keer duurde het 42 minuten: heb je minder tijd, dan zijn warming-up en superset A het minimum.",
   "warmup": "Polscirkels · 10 scapula push-ups · 10 scapula pulls · 2×10 s dead hang",
   "blocks": [
     {
       "name": "Superset A",
       "rest": 150,
       "items": [
-        {"id": "pullup", "name": "Pull-up", "sets": 5, "target": "3–4", "unit": "reps", "note": "Vorige keer 5×3, vrijwel alles strikt: doel gehaald. Mik nu op 4/3/3/3/3. Lukt de 4e niet strikt, blijf dan bij 3. Vanuit dead hang; vul zo nodig aan met negatives (3–5 s zakken)."},
-        {"id": "dips", "name": "Dips", "sets": 3, "target": "6–8", "unit": "reps", "note": "Vorige keer 8/7/7 en dat ging goed. Mik op 8/8/7. Schouders laag, tot ~90° in de elleboog; stop bij de laatste nette rep."}
+        {"id": "pullup", "name": "Pull-up", "sets": 5, "target": "3–4", "unit": "reps", "note": "Vorige keer 4/3/3/3/3: doel gehaald. Mik nu op 4/4/3/3/3. Lukt de 4e niet strikt, blijf dan bij 3. Vanuit dead hang; vul zo nodig aan met negatives (3–5 s zakken)."},
+        {"id": "dips", "name": "Dips", "sets": 3, "target": "8–10", "unit": "reps", "note": "Vorige keer 8/8/8: bovenkant gehaald, dus het doel gaat omhoog. Mik op 9/8/8. Schouders laag, tot ~90° in de elleboog; stop bij de laatste nette rep."}
       ]
     },
     {
       "name": "Superset B",
       "rest": 90,
       "items": [
-        {"id": "row", "name": "Inverted row", "sets": 3, "target": "8–12", "unit": "reps", "note": "Vorige keer 9/9 ingevuld, set 3 ontbreekt. Mik op 9/9/9. Lichaam als plank, borst naar de handgrepen, 1 s vasthouden boven."},
-        {"id": "pike", "name": "Pike push-up", "sets": 3, "target": "8–10", "unit": "reps", "note": "Vorige keer 8/9 en in set 3 nog 8 + 1 negative (volgens je notitie). Mik op 9/8/8 en stop vóór je vastloopt. Handen op de handvatten, voeten verhoogd."}
+        {"id": "row", "name": "Inverted row", "sets": 3, "target": "8–12", "unit": "reps", "note": "Vorige keer 9/9/9. Mik op 10/10/9. Lichaam als plank, borst naar de handgrepen, 1 s vasthouden boven."},
+        {"id": "pike", "name": "Pike push-up", "sets": 3, "target": "8–10", "unit": "reps", "note": "Vorige keer 9/8/8. Mik op 9/9/8 en stop vóór je vastloopt. Handen op de handvatten, voeten verhoogd."}
       ]
     },
     {
       "name": "Superset C",
       "rest": 75,
       "items": [
-        {"id": "bss", "name": "Bulgarian split squat", "sets": 3, "target": "8–10", "unit": "reps", "note": "Vorige keer 8/8/8. Mik op 9/8/8 per been, achterste voet verhoogd. Pijnvrij; stoppen bij knieklachten."},
-        {"id": "kneeraise", "name": "Hanging knee raise", "sets": 3, "target": "8–12", "unit": "reps", "note": "Vorige keer 8/8/8. Doe alle sets steunend op de dipstangen, zoals je vanaf set 2 deed: armen gestrekt, schouders laag. Mik op 9/8/8. Knieën hoog, bekken bovenin kantelen, rustig zakken."}
+        {"id": "bss", "name": "Bulgarian split squat", "sets": 3, "target": "8–10", "unit": "reps", "note": "Vorige keer 9/9/9. Mik op 10/9/9 per been, achterste voet verhoogd. Pijnvrij; stoppen bij knieklachten."},
+        {"id": "kneeraise", "name": "Hanging knee raise", "sets": 3, "target": "8–12", "unit": "reps", "note": "Vorige keer 9/9/9. Mik op 10/10/9, steunend op de dipstangen: armen gestrekt, schouders laag. Knieën hoog, bekken bovenin kantelen, rustig zakken."}
       ]
     }
   ],
