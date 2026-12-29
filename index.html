@@ -131,6 +131,7 @@ summary{cursor:pointer;font-weight:600;padding:8px 0;color:var(--blue)}
 #tval{font:700 46px "Barlow Condensed",sans-serif;flex:1;color:var(--blue);text-shadow:var(--tB)}
 #timer.end #tval{color:var(--acc);text-shadow:var(--tO)}
 #timer button{padding:0 12px}
+#trep{white-space:nowrap}#timer.end #trep{border-color:var(--acc);color:var(--acc);box-shadow:var(--gO)}
 #toast{position:fixed;left:16px;right:16px;top:calc(16px + env(safe-area-inset-top));max-width:520px;margin:0 auto;background:#000;color:var(--acc);border:1.5px solid var(--acc);border-radius:14px;padding:12px 12px 12px 18px;display:none;align-items:center;gap:12px;font-weight:600;font-size:18px;box-shadow:var(--gO),0 8px 24px #000;text-shadow:0 0 6px #ff8a3d88;z-index:5}
 #toast.on{display:flex}#toast span{flex:1}
 </style>
@@ -216,7 +217,7 @@ summary{cursor:pointer;font-weight:600;padding:8px 0;color:var(--blue)}
 
 <div id="toast" role="status"><span id="tmsg"></span><button id="tundo">Ongedaan maken</button></div>
 <div id="dock">
-<div id="timer" role="timer" aria-live="polite"><div class="row"><div id="tval">0:00</div><button data-t="-15">−15</button><button data-t="15">+15</button><button id="tstop">Stop</button></div></div>
+<div id="timer" role="timer" aria-live="polite"><div class="row"><div id="tval">0:00</div><button data-t="-15">−15</button><button data-t="15">+15</button><button id="trep" title="Zelfde rusttijd opnieuw starten">↻ <span id="trlen">0:00</span></button><button id="tstop">Stop</button></div></div>
 <div id="finbar" hidden><div class="row"><span id="finstat"></span><button id="finish" class="rest">Workout afronden</button></div></div>
 </div>
 <dialog id="why"><h2>Waarom eerder gestopt?</h2><p id="whytxt"></p>
@@ -346,7 +347,9 @@ addEventListener('storage',e=>{if(e.key===KEY){reloadGtg();renderGtg();renderPla
 
 /* ---------- rusttimer ---------- */
 /* Rekent altijd vanaf een eindtijdstip (Date.now), dus klopt ook na het scherm uit of de app op de achtergrond. */
-let tEnd=0,tInt=null,ac=null,tDone=false,tLastBeep=null,tWake=null;
+let tEnd=0,tInt=null,ac=null,tDone=false,tLastBeep=null,tWake=null,tLen=0;
+const mmss=s=>Math.floor(s/60)+':'+pad(s%60);
+function setLen(s){tLen=Math.max(5,s);$('#trlen').textContent=mmss(tLen)}
 function tone(freq,dur,vol){try{if(!ac)return;const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=freq;o.connect(g);g.connect(ac.destination);
  g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(vol||.35,t+.01);g.gain.setValueAtTime(vol||.35,t+dur-.05);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);o.start(t);o.stop(t+dur+.02)}catch(e){}}
 const beepShort=()=>tone(880,.12);
@@ -361,15 +364,16 @@ function tick(){const ms=tEnd-Date.now();
  const secs=Math.ceil(ms/1000);$('#tval').textContent=Math.floor(secs/60)+':'+pad(secs%60);
  if(secs<=3&&secs!==tLastBeep){tLastBeep=secs;beepShort()}}
 function startTimer(sec){audioInit();wakeOn(); // binnen de tik: geluid en scherm-aan mogen dan
- tEnd=Date.now()+sec*1000;tDone=false;tLastBeep=null;$('#tstop').textContent='Stop';$('#timer').classList.remove('end');$('#timer').classList.add('on');
+ setLen(sec);tEnd=Date.now()+sec*1000;tDone=false;tLastBeep=null;$('#tstop').textContent='Stop';$('#timer').classList.remove('end');$('#timer').classList.add('on');
  clearInterval(tInt);tInt=setInterval(tick,200);tick()}
 function stopTimer(){clearInterval(tInt);tInt=null;tDone=false;wakeOff();$('#timer').classList.remove('on','end')}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&$('#timer').classList.contains('on')){if(!tDone)wakeOn();tick()}});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-rest]');if(b)startTimer(+b.dataset.rest);if(e.target.closest('[data-share]'))shareClaude()});
 document.querySelectorAll('[data-t]').forEach(b=>b.addEventListener('click',()=>{const d=+b.dataset.t;
  if(tDone){if(d>0)startTimer(d);return} // na 'Klaar': +15 start een nieuwe rust van 15 s
- tEnd+=d*1000;if(Math.ceil((tEnd-Date.now())/1000)>3)tLastBeep=null;tick()}));
+ tEnd+=d*1000;setLen(tLen+d);if(Math.ceil((tEnd-Date.now())/1000)>3)tLastBeep=null;tick()}));
 $('#tstop').addEventListener('click',stopTimer);
+$('#trep').addEventListener('click',()=>{if(tLen)startTimer(tLen)}); // herhaal: dezelfde rusttijd opnieuw
 
 /* ---------- GTG ---------- */
 const dayTot=k=>(S.gtg[k]?.sets||[]).reduce((a,s)=>a+(+s.r||0),0);
